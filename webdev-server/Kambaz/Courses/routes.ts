@@ -7,6 +7,21 @@ export default function CourseRoutes(app: Express, db: Database) {
     const dao = CoursesDao(db);
     const enrollmentsDao = EnrollmentsDao(db);
 
+    // Only faculty (and admins) may create, edit, or delete courses.
+    // Returns false after sending 401/403, so handlers can just `return`.
+    const requireFaculty = (req: Request<any>, res: Response) => {
+        const currentUser = req.session["currentUser"];
+        if (!currentUser) {
+            res.sendStatus(401);
+            return false;
+        }
+        if (currentUser.role !== "FACULTY" && currentUser.role !== "ADMIN") {
+            res.status(403).json({ message: "Only faculty can manage courses" });
+            return false;
+        }
+        return true;
+    };
+
     const findAllCourses = (req: Request, res: Response) => {
         res.json(dao.findAllCourses());
     };
@@ -23,16 +38,14 @@ export default function CourseRoutes(app: Express, db: Database) {
         res.json(dao.findCoursesForEnrolledUser(userId));
     };
     const createCourse = (req: Request<{}, any, Partial<Course>>, res: Response) => {
-        const currentUser = req.session["currentUser"];
-        if (!currentUser) {
-            res.sendStatus(401);
-            return;
-        }
+        if (!requireFaculty(req, res)) return;
+        const currentUser = req.session["currentUser"]!;
         const newCourse = dao.createCourse(req.body);
         enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id);
         res.json(newCourse);
     };
     const deleteCourse = (req: Request<{ courseId: string }>, res: Response) => {
+        if (!requireFaculty(req, res)) return;
         const { courseId } = req.params;
         dao.deleteCourse(courseId);
         res.sendStatus(200);
@@ -41,6 +54,7 @@ export default function CourseRoutes(app: Express, db: Database) {
         req: Request<{ courseId: string }, any, Partial<Course>>,
         res: Response
     ) => {
+        if (!requireFaculty(req, res)) return;
         const { courseId } = req.params;
         const status = dao.updateCourse(courseId, req.body);
         if (!status) {

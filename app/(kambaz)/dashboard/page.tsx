@@ -14,6 +14,8 @@ const messageFrom = (e: unknown) =>
 
 export default function Dashboard() {
     const { currentUser } = useAccountContext();
+    // Matches the server: only faculty (and admins) can create, edit, or delete courses.
+    const canManageCourses = currentUser?.role === "FACULTY" || currentUser?.role === "ADMIN";
     const courses = useCoursesStore((state) => state.courses);
     const setCourses = useCoursesStore((state) => state.setCourses);
     const addCourse = useCoursesStore((state) => state.addCourse);
@@ -121,51 +123,55 @@ export default function Dashboard() {
                     {error}
                 </p>
             )}
-            <h5 className="flex flex-wrap items-center gap-2">
-                New Course
-                <button
-                    type="button"
-                    className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-                    id="wd-add-new-course-click"
-                    onClick={onAddCourse}
-                >
-                    Add
-                </button>
-                <button
-                    type="button"
-                    className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
-                    id="wd-update-course-click"
-                    onClick={onUpdateCourse}
-                >
-                    Update
-                </button>
-            </h5>
-            <input
-                className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-                value={course.name}
-                onChange={(e) => setCourse({ ...course, name: e.target.value })}
-                id="wd-course-name"
-            />
-            <textarea
-                className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-                rows={3}
-                value={course.description}
-                onChange={(e) => setCourse({ ...course, description: e.target.value })}
-                id="wd-course-description"
-            />
-            <input
-                className="mb-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-                value={course.number}
-                onChange={(e) => setCourse({ ...course, number: e.target.value })}
-                id="wd-course-number"
-            />
-            <input
-                type="date"
-                className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-                value={course.startDate}
-                onChange={(e) => setCourse({ ...course, startDate: e.target.value })}
-                id="wd-course-start-date"
-            />
+            {canManageCourses && (
+                <>
+                    <h5 className="flex flex-wrap items-center gap-2">
+                        New Course
+                        <button
+                            type="button"
+                            className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
+                            id="wd-add-new-course-click"
+                            onClick={onAddCourse}
+                        >
+                            Add
+                        </button>
+                        <button
+                            type="button"
+                            className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+                            id="wd-update-course-click"
+                            onClick={onUpdateCourse}
+                        >
+                            Update
+                        </button>
+                    </h5>
+                    <input
+                        className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+                        value={course.name}
+                        onChange={(e) => setCourse({ ...course, name: e.target.value })}
+                        id="wd-course-name"
+                    />
+                    <textarea
+                        className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+                        rows={3}
+                        value={course.description}
+                        onChange={(e) => setCourse({ ...course, description: e.target.value })}
+                        id="wd-course-description"
+                    />
+                    <input
+                        className="mb-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+                        value={course.number}
+                        onChange={(e) => setCourse({ ...course, number: e.target.value })}
+                        id="wd-course-number"
+                    />
+                    <input
+                        type="date"
+                        className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+                        value={course.startDate}
+                        onChange={(e) => setCourse({ ...course, startDate: e.target.value })}
+                        id="wd-course-start-date"
+                    />
+                </>
+            )}
             <hr />
             <h2 id="wd-dashboard-published">Published Courses ({courses.length})</h2>
             <hr />
@@ -177,6 +183,7 @@ export default function Dashboard() {
                     <CourseCard
                         key={c._id}
                         course={c}
+                        canManage={canManageCourses}
                         onEdit={() => setCourse(c)}
                         onDelete={() => onDeleteCourse(c._id)}
                         onEnroll={() => onEnroll(c._id)}

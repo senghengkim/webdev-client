@@ -8,12 +8,14 @@ import { useEnrollmentsStore } from "../store/enrollmentsStore";
 
 export default function CourseCard({
     course,
+    canManage,
     onEdit,
     onDelete,
     onEnroll,
     onUnenroll,
 }: {
     course: Course;
+    canManage: boolean;
     onEdit: () => void;
     onDelete: () => void;
     onEnroll: () => void;
@@ -69,28 +71,32 @@ export default function CourseCard({
                             {isEnrolled ? "Unenroll" : "Enroll"}
                         </button>
                     )}
-                    <button
-                        type="button"
-                        id="wd-edit-course-click"
-                        className="ms-2 inline-flex items-center justify-center rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
-                        onClick={(event) => {
-                            event.preventDefault();
-                            onEdit();
-                        }}
-                    >
-                        Edit
-                    </button>
-                    <button
-                        type="button"
-                        id="wd-delete-course-click"
-                        className="ms-2 inline-flex items-center justify-center rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
-                        onClick={(event) => {
-                            event.preventDefault();
-                            onDelete();
-                        }}
-                    >
-                        Delete
-                    </button>
+                    {canManage && (
+                        <>
+                            <button
+                                type="button"
+                                id="wd-edit-course-click"
+                                className="ms-2 inline-flex items-center justify-center rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+                                onClick={(event) => {
+                                    event.preventDefault();
+                                    onEdit();
+                                }}
+                            >
+                                Edit
+                            </button>
+                            <button
+                                type="button"
+                                id="wd-delete-course-click"
+                                className="ms-2 inline-flex items-center justify-center rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
+                                onClick={(event) => {
+                                    event.preventDefault();
+                                    onDelete();
+                                }}
+                            >
+                                Delete
+                            </button>
+                        </>
+                    )}
                 </div>
             </Link>
         </div>
