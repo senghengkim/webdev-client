@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { FaPlus, FaSearch } from "react-icons/fa";
 import AssignmentItem from "./AssignmentItem";
 import { useAssignmentsStore } from "../../../store/assignmentsStore";
 import { useAccountContext } from "../../../account/AccountContext";
+import * as client from "../../client";
 
 export default function Assignments() {
     const params = useParams();
@@ -13,12 +14,29 @@ export default function Assignments() {
     const router = useRouter();
     const [search, setSearch] = useState("");
     const assignments = useAssignmentsStore((state) => state.assignments);
+    const setAssignments = useAssignmentsStore((state) => state.setAssignments);
     const deleteAssignment = useAssignmentsStore((state) => state.deleteAssignment);
     const { currentUser } = useAccountContext();
     const canManageAssignments = currentUser?.role === "FACULTY";
+    // The server already filters by course; only the title search stays on the client.
+    useEffect(() => {
+        const load = async () => {
+            try {
+                setAssignments(await client.findAssignmentsForCourse(cid));
+            } catch {
+                setAssignments([]);
+            }
+        };
+        load();
+    }, [cid, setAssignments]);
+
+    const onDeleteAssignment = async (assignmentId: string) => {
+        await client.deleteAssignment(assignmentId);
+        deleteAssignment(assignmentId);
+    };
+
     const visibleAssignments = assignments.filter(
         (assignment) =>
-            assignment.course === cid &&
             assignment.title.toLowerCase().includes(search.toLowerCase()),
     );
 
@@ -80,7 +98,7 @@ export default function Assignments() {
                         title={assignment.title}
                         details={`Multiple Modules | Available from ${assignment.available} | ${assignment.availableUntil ? `until ${assignment.availableUntil} | ` : ""}Due ${assignment.due} | ${assignment.points} pts`}
                         onDelete={canManageAssignments
-                            ? () => deleteAssignment(assignment._id)
+                            ? () => onDeleteAssignment(assignment._id)
                             : undefined}
                     />
                 ))}

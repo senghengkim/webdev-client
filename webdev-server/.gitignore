@@ -1,0 +1,12 @@
+# Dependencies
+node_modules
+
+# Environment files (session secret, local URLs)
+.env
+.env.development
+
+# IDE
+.idea
+
+# macOS
+.DS_Store

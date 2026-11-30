@@ -7,6 +7,7 @@ import {
     type AssignmentDraft,
 } from "../../../../store/assignmentsStore";
 import { useAccountContext } from "../../../../account/AccountContext";
+import * as client from "../../../client";
 
 export default function AssignmentEditor() {
     const params = useParams();
@@ -14,6 +15,7 @@ export default function AssignmentEditor() {
     const aid = typeof params.aid === "string" ? params.aid : "";
     const router = useRouter();
     const assignments = useAssignmentsStore((state) => state.assignments);
+    const setAssignments = useAssignmentsStore((state) => state.setAssignments);
     const addAssignment = useAssignmentsStore((state) => state.addAssignment);
     const updateAssignment = useAssignmentsStore((state) => state.updateAssignment);
     const assignment = assignments.find(
@@ -22,6 +24,24 @@ export default function AssignmentEditor() {
     const { currentUser } = useAccountContext();
     const canManageAssignments = currentUser?.role === "FACULTY";
     const isNew = aid === "new";
+    // On a direct load the cache may be empty or hold another course, so ask the server first.
+    const [fetched, setFetched] = useState(false);
+    useEffect(() => {
+        if (isNew || assignment) return;
+        let ignore = false;
+        client
+            .findAssignmentsForCourse(cid)
+            .then((list) => {
+                if (!ignore) setAssignments(list);
+            })
+            .catch(() => {})
+            .finally(() => {
+                if (!ignore) setFetched(true);
+            });
+        return () => {
+            ignore = true;
+        };
+    }, [cid, isNew, assignment, setAssignments]);
     const [draft, setDraft] = useState<AssignmentDraft>({
         title: "",
         course: cid,
@@ -34,7 +54,7 @@ export default function AssignmentEditor() {
     const [error, setError] = useState("");
 
     useEffect(() => {
-        if ((isNew && !canManageAssignments) || (!isNew && !assignment)) {
+        if ((isNew && !canManageAssignments) || (!isNew && !assignment && fetched)) {
             router.replace(`/courses/${cid}/assignments`);
             return;
         }
@@ -46,26 +66,32 @@ export default function AssignmentEditor() {
                 points: assignment.points,
                 due: assignment.due,
                 available: assignment.available,
-                availableUntil: assignment.availableUntil,
+                availableUntil: assignment.availableUntil ?? "",
             });
         } else if (isNew) {
             setDraft((current) => ({ ...current, course: cid }));
         }
-    }, [aid, assignment?._id, canManageAssignments, cid, isNew, router]);
+    }, [aid, assignment?._id, canManageAssignments, cid, isNew, router, fetched]);
 
-    const save = () => {
+    const save = async () => {
         if (!canManageAssignments) return;
         if (!draft.title.trim()) {
             setError("Assignment name is required.");
             return;
         }
-        const saved = { ...draft, course: cid };
-        if (isNew) {
-            addAssignment(saved);
-        } else if (assignment) {
-            updateAssignment({ ...saved, _id: assignment._id });
+        const toSave = { ...draft, course: cid };
+        try {
+            if (isNew) {
+                const created = await client.createAssignmentForCourse(cid, toSave);
+                addAssignment(created);
+            } else if (assignment) {
+                const saved = await client.updateAssignment({ ...toSave, _id: assignment._id });
+                updateAssignment(saved);
+            }
+            router.push(`/courses/${cid}/assignments`);
+        } catch (e) {
+            setError(e instanceof Error ? e.message : String(e));
         }
-        router.push(`/courses/${cid}/assignments`);
     };
 
     const setField = <K extends keyof AssignmentDraft>(

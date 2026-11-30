@@ -2,22 +2,25 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useCoursesStore, type Course } from "../store/coursesStore";
+import { type Course } from "../store/coursesStore";
 import { useAccountContext } from "../account/AccountContext";
 import { useEnrollmentsStore } from "../store/enrollmentsStore";
 
 export default function CourseCard({
     course,
     onEdit,
+    onDelete,
+    onEnroll,
+    onUnenroll,
 }: {
     course: Course;
     onEdit: () => void;
+    onDelete: () => void;
+    onEnroll: () => void;
+    onUnenroll: () => void;
 }) {
-    const deleteCourse = useCoursesStore((state) => state.deleteCourse);
     const { currentUser } = useAccountContext();
     const enrollments = useEnrollmentsStore((state) => state.enrollments);
-    const enroll = useEnrollmentsStore((state) => state.enroll);
-    const unenroll = useEnrollmentsStore((state) => state.unenroll);
     const isEnrolled = currentUser
         ? enrollments.some((e) => e.user === currentUser._id && e.course === course._id)
         : false;
@@ -57,9 +60,9 @@ export default function CourseCard({
                                 event.preventDefault();
                                 event.stopPropagation();
                                 if (isEnrolled) {
-                                    unenroll(currentUser._id, course._id);
+                                    onUnenroll();
                                 } else {
-                                    enroll(currentUser._id, course._id);
+                                    onEnroll();
                                 }
                             }}
                         >
@@ -83,7 +86,7 @@ export default function CourseCard({
                         className="ms-2 inline-flex items-center justify-center rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
                         onClick={(event) => {
                             event.preventDefault();
-                            deleteCourse(course._id);
+                            onDelete();
                         }}
                     >
                         Delete

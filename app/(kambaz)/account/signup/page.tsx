@@ -3,49 +3,63 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import axios from "axios";
 import { useAccountContext } from "../AccountContext";
+import * as client from "../client";
 
 export default function Signup() {
-    const [username, setUsername] = useState("");
-    const [password, setPassword] = useState("");
+    const [user, setUser] = useState({ username: "", password: "" });
+    const [error, setError] = useState<string | null>(null);
     const { setCurrentUser } = useAccountContext();
     const router = useRouter();
 
-    const signup = () => {
-        if (!username.trim() || !password) return;
-        setCurrentUser({
-            _id: crypto.randomUUID(),
-            username,
-            password,
-            firstName: "",
-            lastName: "",
-            email: "",
-            role: "STUDENT",
-            loginId: "",
-            section: "",
-            lastActivity: "",
-            totalActivity: "",
-        });
-        router.push("/account/profile");
+    const signup = async () => {
+        if (!user.username.trim() || !user.password) return;
+        try {
+            const current = await client.signup({
+                ...user,
+                firstName: "",
+                lastName: "",
+                email: "",
+                role: "STUDENT",
+                loginId: "",
+                section: "",
+                lastActivity: "",
+                totalActivity: "",
+            });
+            setCurrentUser(current);
+            router.push("/account/profile");
+        } catch (e) {
+            setError(
+                axios.isAxiosError(e)
+                    ? (e.response?.data?.message ?? e.message)
+                    : String(e),
+            );
+        }
     };
 
     return (
         <div id="wd-signup-screen" className="max-w-sm space-y-3">
             <h1 className="text-2xl font-semibold">Sign up</h1>
+            {error && (
+                <p id="wd-signup-error" className="rounded bg-red-100 px-3 py-2 text-red-800">
+                    {error}
+                </p>
+            )}
             <input
                 id="wd-username"
                 placeholder="username"
                 className="wd-username w-full rounded border border-neutral-300 px-3 py-2"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                value={user.username}
+                onChange={(e) => setUser({ ...user, username: e.target.value })}
             />
             <input
                 id="wd-password"
                 placeholder="password"
                 type="password"
                 className="wd-password w-full rounded border border-neutral-300 px-3 py-2"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                value={user.password}
+                onChange={(e) => setUser({ ...user, password: e.target.value })}
             />
             <button
                 type="button"

@@ -1,11 +1,12 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { FaAlignJustify } from "react-icons/fa6";
 import CourseNavigation from "./Navigation";
 import Breadcrumb from "./Breadcrumb";
-import { useCoursesStore } from "../../store/coursesStore";
+import { useCoursesStore, type Course } from "../../store/coursesStore";
+import * as client from "../client";
 
 export default function CoursesLayout({
                                           children,
@@ -15,7 +16,24 @@ export default function CoursesLayout({
     const { cid } = useParams();
     const courseId = typeof cid === "string" ? cid : "";
     const courses = useCoursesStore((state) => state.courses);
-    const course = courses.find((c) => c._id === courseId);
+    const cachedCourse = courses.find((c) => c._id === courseId);
+    // On a direct load the store cache is empty, so ask the server for the course instead.
+    const [fetchedCourse, setFetchedCourse] = useState<Course | undefined>();
+    useEffect(() => {
+        if (cachedCourse) return;
+        let ignore = false;
+        client
+            .fetchAllCourses()
+            .then((all) => {
+                if (!ignore) setFetchedCourse(all.find((c) => c._id === courseId));
+            })
+            .catch(() => {});
+        return () => {
+            ignore = true;
+        };
+    }, [courseId, cachedCourse]);
+    const course =
+        cachedCourse ?? (fetchedCourse?._id === courseId ? fetchedCourse : undefined);
     const [showCourseNav, setShowCourseNav] = useState(true);
 
     return (

@@ -1,18 +1,18 @@
 import { useState } from "react";
-import { useParams } from "next/navigation";
 import { FaPlus } from "react-icons/fa";
-import { useModulesStore } from "../../../store/modulesStore";
 
-export default function ModuleEditor() {
-    const { cid } = useParams();
+export default function ModuleEditor({
+    onAddModule,
+}: {
+    onAddModule: (moduleName: string) => Promise<void> | void;
+}) {
     const [show, setShow] = useState(false);
     const [moduleName, setModuleName] = useState("");
-    const addModule = useModulesStore((state) => state.addModule);
 
-    const handleAdd = () => {
+    const handleAdd = async () => {
         const name = moduleName.trim();
         if (!name) return;
-        addModule({ name, course: typeof cid === "string" ? cid : "" });
+        await onAddModule(name);
         setModuleName("");
         setShow(false);
     };

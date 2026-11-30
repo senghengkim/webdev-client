@@ -4,12 +4,17 @@ import { useModulesStore, type CourseModule } from "../../../store/modulesStore"
 
 export default function Module({
     module,
+    onUpdateModule,
+    onRemoveModule,
     children,
 }: {
     module: CourseModule;
+    onUpdateModule: (module: CourseModule) => void;
+    onRemoveModule: (moduleId: string) => void;
     children?: ReactNode;
 }) {
-    const updateModule = useModulesStore((state) => state.updateModule);
+    // Typing only updates the local cache; Enter saves to the server.
+    const updateModuleCache = useModulesStore((state) => state.updateModule);
 
     return (
         <li className="wd-module mb-5 overflow-hidden border border-neutral-400 p-0 text-xl">
@@ -20,18 +25,18 @@ export default function Module({
                         defaultValue={module.name}
                         aria-label="Module name"
                         onChange={(e) =>
-                            updateModule({ ...module, name: e.target.value })
+                            updateModuleCache({ ...module, name: e.target.value })
                         }
                         onKeyDown={(e) => {
                             if (e.key === "Enter") {
-                                updateModule({ ...module, editing: false });
+                                onUpdateModule({ ...module, editing: false });
                             }
                         }}
                     />
                 ) : (
                     <span>{module.name}</span>
                 )}
-                <ModuleControlButtons moduleId={module._id} />
+                <ModuleControlButtons moduleId={module._id} deleteModule={onRemoveModule} />
             </div>
             <ul className="wd-lessons m-0 list-none p-0">{children}</ul>
         </li>
