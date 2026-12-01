@@ -25,13 +25,14 @@ export const createCourse = async (course: Partial<Course>): Promise<Course> => 
     return data;
 };
 
+// Edit and delete are faculty-only on the server, so send the session cookie.
 export const deleteCourse = async (courseId: string) => {
-    const { data } = await axios.delete(`${COURSES_API}/${courseId}`);
+    const { data } = await axiosWithCredentials.delete(`${COURSES_API}/${courseId}`);
     return data;
 };
 
 export const updateCourse = async (course: Course): Promise<Course> => {
-    const { data } = await axios.put(`${COURSES_API}/${course._id}`, course);
+    const { data } = await axiosWithCredentials.put(`${COURSES_API}/${course._id}`, course);
     return data;
 };
 
