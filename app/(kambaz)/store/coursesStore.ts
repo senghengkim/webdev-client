@@ -4,6 +4,7 @@ import { create } from "zustand";
 
 // Express owns the course data now; this store is only a client cache of what the server returned.
 export type Course = {
+    author?: string; // _id of the faculty member who created it (set by the server)
     _id: string;
     name: string;
     number: string;

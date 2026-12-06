@@ -6,7 +6,7 @@ import {
     useAssignmentsStore,
     type AssignmentDraft,
 } from "../../../../store/assignmentsStore";
-import { useAccountContext } from "../../../../account/AccountContext";
+import useRole from "../../../../account/useRole";
 import * as client from "../../../client";
 
 export default function AssignmentEditor() {
@@ -21,8 +21,8 @@ export default function AssignmentEditor() {
     const assignment = assignments.find(
         (current) => current._id === aid && current.course === cid,
     );
-    const { currentUser } = useAccountContext();
-    const canManageAssignments = currentUser?.role === "FACULTY";
+    // Same rule as everywhere else: faculty and admins edit, everyone else reads.
+    const { isFaculty: canManageAssignments } = useRole();
     const isNew = aid === "new";
     // On a direct load the cache may be empty or hold another course, so ask the server first.
     const [fetched, setFetched] = useState(false);

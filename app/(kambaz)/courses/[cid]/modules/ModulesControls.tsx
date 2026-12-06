@@ -1,4 +1,5 @@
 import ModuleEditor from "./ModuleEditor";
+import FacultyOnly from "../../../account/FacultyOnly";
 
 export default function ModulesControls({
     onAddModule,
@@ -19,14 +20,17 @@ export default function ModulesControls({
             >
                 View Progress
             </button>
-            <select
-                defaultValue="publish-all"
-                className="rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm"
-            >
-                <option value="publish-all">Publish All</option>
-                <option value="unpublish-all">Unpublish All</option>
-            </select>
-            <ModuleEditor onAddModule={onAddModule} />
+            {/* Collapse All / View Progress are for everyone; publishing and adding modules are faculty-only. */}
+            <FacultyOnly>
+                <select
+                    defaultValue="publish-all"
+                    className="rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm"
+                >
+                    <option value="publish-all">Publish All</option>
+                    <option value="unpublish-all">Unpublish All</option>
+                </select>
+                <ModuleEditor onAddModule={onAddModule} />
+            </FacultyOnly>
         </div>
     );
 }

@@ -1,9 +1,12 @@
 import type { Express, Request, Response } from "express";
 import ModulesDao, { type Module } from "./dao";
+import requireRole, { FACULTY_ROLES } from "../requireRole";
 
 // Modules now come from MongoDB. The URLs are the same as Chapter 5; only where the documents live changed.
 export default function ModuleRoutes(app: Express) {
     const dao = ModulesDao();
+    // Only signed-in faculty (and admins) may change course content: 401 signed out, 403 students.
+    const facultyOnly = requireRole(...FACULTY_ROLES);
 
     // GET /api/courses/:courseId/modules: this course's modules.
     const findModulesForCourse = async (req: Request<{ courseId: string }>, res: Response) => {
@@ -47,7 +50,7 @@ export default function ModuleRoutes(app: Express) {
     };
 
     app.get("/api/courses/:courseId/modules", findModulesForCourse);
-    app.post("/api/courses/:courseId/modules", createModuleForCourse);
-    app.delete("/api/modules/:moduleId", deleteModule);
-    app.put("/api/modules/:moduleId", updateModule);
+    app.post("/api/courses/:courseId/modules", facultyOnly, createModuleForCourse);
+    app.delete("/api/modules/:moduleId", facultyOnly, deleteModule);
+    app.put("/api/modules/:moduleId", facultyOnly, updateModule);
 }

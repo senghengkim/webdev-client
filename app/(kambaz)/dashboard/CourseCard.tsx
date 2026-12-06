@@ -5,6 +5,7 @@ import Image from "next/image";
 import { type Course } from "../store/coursesStore";
 import { useAccountContext } from "../account/AccountContext";
 import { useEnrollmentsStore } from "../store/enrollmentsStore";
+import useRole from "../account/useRole";
 
 export default function CourseCard({
     course,
@@ -22,6 +23,8 @@ export default function CourseCard({
     onUnenroll: () => void;
 }) {
     const { currentUser } = useAccountContext();
+    // Faculty own the courses they create; enrolling is for everyone else.
+    const { isFaculty } = useRole();
     const enrollments = useEnrollmentsStore((state) => state.enrollments);
     const isEnrolled = currentUser
         ? enrollments.some((e) => e.user === currentUser._id && e.course === course._id)
@@ -53,7 +56,7 @@ export default function CourseCard({
                     >
                         Go
                     </button>
-                    {currentUser && (
+                    {currentUser && !isFaculty && (
                         <button
                             type="button"
                             id={isEnrolled ? "wd-unenroll-course" : "wd-enroll-course"}

@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from "uuid";
 import type { Database } from "../Database";
 
 // Same fields as courses.json; routes use it to type request bodies.
-export type Course = Database["courses"][number];
+export type Course = Database["courses"][number] & { author?: string };
 
 // No more `db` argument: every function talks to the "courses" collection through the model.
 // Each one returns a promise, so routes must await it.
@@ -15,6 +15,10 @@ export default function CoursesDao() {
     // One course by primary key (null if there is none).
     function findCourseById(courseId: string) {
         return model.findById(courseId);
+    }
+    // The courses a faculty member created (their Dashboard).
+    function findCoursesByAuthor(userId: string) {
+        return model.find({ author: userId });
     }
     // Insert a copy of the course with a fresh string id; resolves to the saved document.
     function createCourse(course: Partial<Course>) {
@@ -32,6 +36,7 @@ export default function CoursesDao() {
     return {
         findAllCourses,
         findCourseById,
+        findCoursesByAuthor,
         createCourse,
         deleteCourse,
         updateCourse,

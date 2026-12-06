@@ -8,14 +8,15 @@ import { useAccountContext } from "../account/AccountContext";
 import { useEnrollmentsStore } from "../store/enrollmentsStore";
 import * as client from "../courses/client";
 import * as enrollmentsClient from "../enrollments/client";
+import useRole from "../account/useRole";
 
 const messageFrom = (e: unknown) =>
     axios.isAxiosError(e) ? (e.response?.data?.message ?? e.message) : String(e);
 
 export default function Dashboard() {
     const { currentUser } = useAccountContext();
-    // Matches the server: only faculty (and admins) can create, edit, or delete courses.
-    const canManageCourses = currentUser?.role === "FACULTY" || currentUser?.role === "ADMIN";
+    // Only faculty (and admins) can create, edit, or delete courses.
+    const { isFaculty: canManageCourses } = useRole();
     const courses = useCoursesStore((state) => state.courses);
     const setCourses = useCoursesStore((state) => state.setCourses);
     const addCourse = useCoursesStore((state) => state.addCourse);
@@ -26,14 +27,20 @@ export default function Dashboard() {
     const unenroll = useEnrollmentsStore((state) => state.unenroll);
     const [course, setCourse] = useState<Course>(emptyCourse);
     const [showAllCourses, setShowAllCourses] = useState(false);
+    // Students (and signed-in non-faculty) can browse every course to enroll; faculty only ever
+    // see the courses they created, so for them the toggle is hidden and this stays false.
+    const canBrowse = !!currentUser && !canManageCourses;
+    const browsing = canBrowse && showAllCourses;
     const [error, setError] = useState<string | null>(null);
 
     // The server is the source of truth: reload when the user or the all/mine toggle changes.
+    // "My courses" (/users/current/courses) is decided by the server: faculty get the courses
+    // they created, students the courses they're enrolled in.
     useEffect(() => {
         const load = async () => {
             try {
                 setCourses(
-                    currentUser && !showAllCourses
+                    currentUser && !browsing
                         ? await client.findMyCourses()
                         : await client.fetchAllCourses(),
                 );
@@ -42,7 +49,7 @@ export default function Dashboard() {
             }
         };
         load();
-    }, [currentUser, showAllCourses, setCourses]);
+    }, [currentUser, browsing, setCourses]);
 
     // Enrollments drive the Enroll/Unenroll buttons on each card.
     useEffect(() => {
@@ -87,7 +94,7 @@ export default function Dashboard() {
             await enrollmentsClient.unenrollFromCourse(currentUser._id, courseId);
             unenroll(currentUser._id, courseId);
             // In the "my courses" view an unenrolled course should disappear.
-            if (!showAllCourses) deleteCourse(courseId);
+            if (!browsing) deleteCourse(courseId);
             setError(null);
         } catch (e) {
             setError(messageFrom(e));
@@ -107,15 +114,18 @@ export default function Dashboard() {
         <div id="wd-dashboard">
             <div className="flex items-center justify-between gap-3">
                 <h1 id="wd-dashboard-title">Dashboard</h1>
-                <button
-                    type="button"
-                    id="wd-enrollments-toggle"
-                    aria-pressed={showAllCourses}
-                    className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-                    onClick={() => setShowAllCourses((showAll) => !showAll)}
-                >
-                    Enrollments
-                </button>
+                {/* Switches between "my courses" and every course (where students enroll). */}
+                {canBrowse && (
+                    <button
+                        type="button"
+                        id="wd-enrollments-toggle"
+                        aria-pressed={browsing}
+                        className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
+                        onClick={() => setShowAllCourses((showAll) => !showAll)}
+                    >
+                        {browsing ? "My courses" : "Browse all courses"}
+                    </button>
+                )}
             </div>
             <hr />
             {error && (
@@ -181,8 +191,23 @@ export default function Dashboard() {
                 </>
             )}
             <hr />
-            <h2 id="wd-dashboard-published">Published Courses ({courses.length})</h2>
+            <h2 id="wd-dashboard-published">
+                {currentUser && !browsing ? "My Courses" : "All Courses"} ({courses.length})
+            </h2>
             <hr />
+            {/* An empty "my courses" view says what to do next instead of showing nothing. */}
+            {browsing && (
+                <p id="wd-dashboard-browse-hint" className="my-3 text-neutral-600">
+                    Click Enroll on a course to add it to My courses.
+                </p>
+            )}
+            {currentUser && !browsing && courses.length === 0 && (
+                <p id="wd-dashboard-empty" className="my-3 text-neutral-600">
+                    {canManageCourses
+                        ? "You haven't created any courses yet. Fill in New Course above and click Add."
+                        : "You're not enrolled in any courses yet. Click Browse all courses to find one and enroll."}
+                </p>
+            )}
             <div
                 id="wd-dashboard-courses"
                 className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"

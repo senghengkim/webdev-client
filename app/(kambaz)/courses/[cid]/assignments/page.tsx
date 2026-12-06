@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { FaPlus, FaSearch } from "react-icons/fa";
 import AssignmentItem from "./AssignmentItem";
 import { useAssignmentsStore } from "../../../store/assignmentsStore";
-import { useAccountContext } from "../../../account/AccountContext";
+import useRole from "../../../account/useRole";
 import * as client from "../../client";
 
 export default function Assignments() {
@@ -16,8 +16,8 @@ export default function Assignments() {
     const assignments = useAssignmentsStore((state) => state.assignments);
     const setAssignments = useAssignmentsStore((state) => state.setAssignments);
     const deleteAssignment = useAssignmentsStore((state) => state.deleteAssignment);
-    const { currentUser } = useAccountContext();
-    const canManageAssignments = currentUser?.role === "FACULTY";
+    // Same rule as everywhere else: faculty and admins edit, everyone else reads.
+    const { isFaculty: canManageAssignments } = useRole();
     // The server already filters by course; only the title search stays on the client.
     useEffect(() => {
         const load = async () => {

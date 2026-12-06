@@ -16,6 +16,9 @@ const courseSchema = new mongoose.Schema(
         // Not in the book's schema, but every course in courses.json has it and the Dashboard sends it.
         // Without it here, Mongoose would silently drop "term" on create and update.
         term: String,
+        // _id of the user who created the course. Faculty Dashboards list the courses they authored.
+        // Seeded courses have none, so they belong to no faculty member until one is set.
+        author: String,
     },
     { collection: "courses" }
 );

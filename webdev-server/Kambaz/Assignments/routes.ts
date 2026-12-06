@@ -1,9 +1,12 @@
 import type { Express, Request, Response } from "express";
 import AssignmentsDao, { type Assignment } from "./dao";
+import requireRole, { FACULTY_ROLES } from "../requireRole";
 
 // Assignments now come from MongoDB. Same URLs as Chapter 5; each handler awaits the model.
 export default function AssignmentRoutes(app: Express) {
     const dao = AssignmentsDao();
+    // Only signed-in faculty (and admins) may change course content: 401 signed out, 403 students.
+    const facultyOnly = requireRole(...FACULTY_ROLES);
 
     // GET /api/courses/:courseId/assignments: this course's assignments.
     const findAssignmentsForCourse = async (req: Request<{ courseId: string }>, res: Response) => {
@@ -47,7 +50,7 @@ export default function AssignmentRoutes(app: Express) {
     };
 
     app.get("/api/courses/:courseId/assignments", findAssignmentsForCourse);
-    app.post("/api/courses/:courseId/assignments", createAssignmentForCourse);
-    app.put("/api/assignments/:assignmentId", updateAssignment);
-    app.delete("/api/assignments/:assignmentId", deleteAssignment);
+    app.post("/api/courses/:courseId/assignments", facultyOnly, createAssignmentForCourse);
+    app.put("/api/assignments/:assignmentId", facultyOnly, updateAssignment);
+    app.delete("/api/assignments/:assignmentId", facultyOnly, deleteAssignment);
 }
