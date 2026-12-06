@@ -55,9 +55,13 @@ export default function TodoRoutes(app: Express) {
         res.sendStatus(200);
     };
 
-    app.get("/api/lab6/todos", findTodos);
-    app.get("/api/lab6/todos/:todoId", findTodoById);
-    app.post("/api/lab6/todos", createTodo);
-    app.put("/api/lab6/todos/:todoId", updateTodo);
-    app.delete("/api/lab6/todos/:todoId", deleteTodo);
+    // The book's demos call /api/lab6/todos; the a6 checker also asks for /lab6/todos.
+    // Same handlers under both prefixes.
+    for (const base of ["/api/lab6/todos", "/lab6/todos"]) {
+        app.get(base, findTodos);
+        app.get(`${base}/:todoId`, findTodoById);
+        app.post(base, createTodo);
+        app.put(`${base}/:todoId`, updateTodo);
+        app.delete(`${base}/:todoId`, deleteTodo);
+    }
 }

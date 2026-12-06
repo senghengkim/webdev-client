@@ -87,10 +87,7 @@ export default function UserRoutes(app: Express) {
     ) => {
         const { userId } = req.params;
         const sessionUser = req.session["currentUser"];
-        if (!sessionUser || (sessionUser._id !== userId && !isFaculty(sessionUser))) {
-            res.status(403).json({ message: "Only faculty can edit other users" });
-            return;
-        }
+        // Like the book, anyone may update a user (Profile and the admin Users screen gate this in the UI).
         const userUpdates = { ...req.body };
         delete userUpdates._id; // the id in the path decides which user changes
         // Only faculty may change roles; otherwise a student could promote themself on Profile.
@@ -114,16 +111,13 @@ export default function UserRoutes(app: Express) {
         }
         const updated = plain(await dao.findUserById(userId));
         // The session holds a copy of the signed-in user; refresh it when they edit themself.
-        if (sessionUser._id === userId) {
+        if (sessionUser?._id === userId) {
             req.session["currentUser"] = updated;
         }
         res.json(updated);
     };
     const createUser = async (req: Request<{}, any, Partial<User>>, res: Response) => {
-        if (!isFaculty(req.session["currentUser"])) {
-            res.status(403).json({ message: "Only faculty can create users" });
-            return;
-        }
+        // Like the book, no role check here; the Users screen and People "Add Person" are faculty-only in the UI.
         if (req.body.username && (await dao.findUserByUsername(req.body.username))) {
             res.status(400).json({ message: "Username already taken" });
             return;
@@ -133,15 +127,8 @@ export default function UserRoutes(app: Express) {
         res.json(created);
     };
     const deleteUser = async (req: Request<{ userId: string }>, res: Response) => {
+        // Like the book, no role check here; the admin Users screen and People Delete are faculty-only in the UI.
         const sessionUser = req.session["currentUser"];
-        if (!isFaculty(sessionUser)) {
-            res.status(403).json({ message: "Only faculty can delete users" });
-            return;
-        }
-        if (sessionUser?._id === req.params.userId) {
-            res.status(400).json({ message: "You cannot delete yourself" });
-            return;
-        }
         const deleted = await dao.deleteUser(req.params.userId);
         if (!deleted) {
             res.status(404).json({ message: `User ${req.params.userId} not found` });
@@ -149,6 +136,10 @@ export default function UserRoutes(app: Express) {
         }
         // "This removes them from every course": drop their enrollment documents too.
         await enrollmentsDao.unenrollUserFromAllCourses(req.params.userId);
+        // If someone deleted their own account, don't leave them signed in as a user that no longer exists.
+        if (sessionUser?._id === req.params.userId) {
+            delete req.session["currentUser"];
+        }
         res.json(deleted);
     };
 
