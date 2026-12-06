@@ -101,6 +101,26 @@ export default function QuizRoutes(app: Express) {
         res.json(status);
     };
 
+    // POST /api/quizzes/:qid/copy  body { courseId } -> copy a quiz into a course (this one or another).
+    // Faculty only. Returns the copy: new id, same settings and questions, unpublished.
+    const copyQuiz = async (req: Request<{ qid: string }, any, { courseId?: string }>, res: Response) => {
+        const original = await dao.findQuizById(req.params.qid);
+        if (!original) {
+            res.status(404).json({ message: `Quiz ${req.params.qid} not found` });
+            return;
+        }
+        const courseId = req.body?.courseId || original.course; // no course picked -> same course
+        if (!(await coursesDao.findCourseById(courseId))) {
+            res.status(404).json({ message: `Course ${courseId} not found` });
+            return;
+        }
+        try {
+            res.json(await dao.copyQuiz(original, courseId));
+        } catch (e) {
+            if (!sendIfInvalid(e, res)) throw e;
+        }
+    };
+
     // In each line below Express runs the functions left to right: the guard first, and only if it
     // lets the request through (calls next()) does the real handler run.
     app.get("/api/courses/:cid/quizzes", signedIn, findQuizzesForCourse);
@@ -108,5 +128,6 @@ export default function QuizRoutes(app: Express) {
     app.get("/api/quizzes/:qid", signedIn, findQuizById);
     app.put("/api/quizzes/:qid", facultyOnly, updateQuiz);
     app.put("/api/quizzes/:qid/publish", facultyOnly, publishQuiz);
+    app.post("/api/quizzes/:qid/copy", facultyOnly, copyQuiz);
     app.delete("/api/quizzes/:qid", facultyOnly, deleteQuiz);
 }

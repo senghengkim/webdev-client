@@ -73,6 +73,23 @@ export default function QuizzesDao() {
         if (updates.questions) updates.points = sumPoints(updates.questions);
         return model.updateOne({ _id: quizId }, { $set: updates }, { runValidators: true });
     }
+    // A copy of an existing quiz in a course (the same course or another one). The copy gets new ids
+    // for itself, its questions and their choices, so nothing is shared with the original, and it
+    // starts unpublished. In the same course its title gets " (copy)" so the two can be told apart.
+    function copyQuiz(original: Quiz, courseId: string) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { _id, course, points, published, __v, questions = [], ...fields } = original as Quiz & { __v?: number };
+        const copiedQuestions = questions.map(({ _id: _questionId, choices = [], ...question }) => ({
+            ...question,
+            choices: choices.map(({ _id: _choiceId, ...choice }) => choice), // no _id -> the schema makes a new one
+        }));
+        return createQuiz(courseId, {
+            ...fields,
+            title: original.course === courseId ? `${original.title} (copy)` : original.title,
+            published: false,
+            questions: copiedQuestions as Question[],
+        });
+    }
     // Resolves to { deletedCount }.
     function deleteQuiz(quizId: string) {
         return model.deleteOne({ _id: quizId });
@@ -86,6 +103,7 @@ export default function QuizzesDao() {
         findQuizById,
         createQuiz,
         updateQuiz,
+        copyQuiz,
         deleteQuiz,
         deleteQuizzesForCourse,
     };

@@ -44,6 +44,13 @@ export const setQuizPublished = async (quizId: string, published: boolean): Prom
     return data;
 };
 
+// POST /api/quizzes/:qid/copy -> a copy of the quiz in courseId (the same course or another).
+// Returns the copy: new id, same settings and questions, unpublished.
+export const copyQuiz = async (quizId: string, courseId: string): Promise<Quiz> => {
+    const { data } = await axiosWithCredentials.post(`${QUIZZES_API}/${quizId}/copy`, { courseId });
+    return data;
+};
+
 // DELETE /api/quizzes/:qid -> removes the quiz and every attempt at it.
 export const deleteQuiz = async (quizId: string) => {
     const { data } = await axiosWithCredentials.delete(`${QUIZZES_API}/${quizId}`);
