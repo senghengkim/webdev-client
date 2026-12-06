@@ -16,8 +16,8 @@ const LINKS = [
     // This Next.js app's source on GitHub.
     { href: "https://github.com/senghengkim/webdev-client", id: "wd-github", label: "GitHub", match: () => false },
     // Node server: its source on GitHub and its deployed root on Render.
-    { href: "https://github.com/senghengkim/webdev-server/tree/ch6", id: "wd-server-github-link", label: "Server GitHub", match: () => false },
-    { href: "https://webdev-server-ch6-ct46.onrender.com", id: "wd-server-link", label: "Server", match: () => false },
+    { href: "https://github.com/senghengkim/webdev-server/tree/project", id: "wd-server-github-link", label: "Server GitHub", match: () => false },
+    { href: "https://webdev-server-project-4sut.onrender.com", id: "wd-server-link", label: "Server", match: () => false },
 ] as const;
 
 const activeStyle = {

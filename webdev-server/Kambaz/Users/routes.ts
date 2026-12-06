@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import mongoose from "mongoose";
 import UsersDao, { type User } from "./dao";
 import EnrollmentsDao from "../Enrollments/dao";
+import { isAdmin } from "../requireRole";
 
 // Tell TypeScript what this app stores in req.session.
 declare module "express-session" {
@@ -16,8 +17,6 @@ export default function UserRoutes(app: Express) {
     // Only used to remove a deleted user's enrollments.
     const enrollmentsDao = EnrollmentsDao();
 
-    // Faculty (and admins) manage people; other users only read.
-    const isFaculty = (user?: User) => user?.role === "FACULTY" || user?.role === "ADMIN";
     // Store a plain object (not a Mongoose document) in the session. The schema's
     // select: false already leaves the password out of every query result.
     const plain = (doc: any): User | null => (doc ? (doc.toObject() as User) : null);
@@ -28,7 +27,10 @@ export default function UserRoutes(app: Express) {
             res.status(400).json({ message: "Username already taken" });
             return;
         }
-        const currentUser = plain(await dao.createUser(req.body));
+        // People may only sign themselves up as a student or as faculty. Anything else
+        // (ADMIN, TA, a missing role) becomes STUDENT, so nobody can make themself an admin.
+        const role = req.body.role === "FACULTY" ? "FACULTY" : "STUDENT";
+        const currentUser = plain(await dao.createUser({ ...req.body, role }));
         delete (currentUser as Partial<User>).password; // create returns the full document
         req.session["currentUser"] = currentUser;
         res.json(currentUser);
@@ -90,8 +92,9 @@ export default function UserRoutes(app: Express) {
         // Like the book, anyone may update a user (Profile and the admin Users screen gate this in the UI).
         const userUpdates = { ...req.body };
         delete userUpdates._id; // the id in the path decides which user changes
-        // Only faculty may change roles; otherwise a student could promote themself on Profile.
-        if (!isFaculty(sessionUser)) delete userUpdates.role;
+        // Only admins may change roles; otherwise a student or faculty member could
+        // promote themself (or anyone else) to ADMIN from Profile or People.
+        if (!isAdmin(sessionUser)) delete userUpdates.role;
         // A blank password box on Profile means "keep my password", not "set it to empty".
         if (!userUpdates.password) delete userUpdates.password;
         let status;
@@ -117,12 +120,15 @@ export default function UserRoutes(app: Express) {
         res.json(updated);
     };
     const createUser = async (req: Request<{}, any, Partial<User>>, res: Response) => {
-        // Like the book, no role check here; the Users screen and People "Add Person" are faculty-only in the UI.
-        if (req.body.username && (await dao.findUserByUsername(req.body.username))) {
+        // Like the book, anyone may create a user, but only an admin picks the role;
+        // otherwise anyone could create an ADMIN account. Everyone else creates students.
+        const newUser = { ...req.body };
+        if (!isAdmin(req.session["currentUser"])) newUser.role = "STUDENT";
+        if (newUser.username && (await dao.findUserByUsername(newUser.username))) {
             res.status(400).json({ message: "Username already taken" });
             return;
         }
-        const created = plain(await dao.createUser(req.body));
+        const created = plain(await dao.createUser(newUser));
         delete (created as Partial<User>).password;
         res.json(created);
     };

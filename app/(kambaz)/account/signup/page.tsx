@@ -7,8 +7,15 @@ import axios from "axios";
 import { useAccountContext } from "../AccountContext";
 import * as client from "../client";
 
+// The two account types a person can pick for themself. ADMIN is never offered here.
+type SignupRole = "STUDENT" | "FACULTY";
+
 export default function Signup() {
-    const [user, setUser] = useState({ username: "", password: "" });
+    const [user, setUser] = useState<{ username: string; password: string; role: SignupRole }>({
+        username: "",
+        password: "",
+        role: "STUDENT",
+    });
     const [error, setError] = useState<string | null>(null);
     const { setCurrentUser } = useAccountContext();
     const router = useRouter();
@@ -21,7 +28,6 @@ export default function Signup() {
                 firstName: "",
                 lastName: "",
                 email: "",
-                role: "STUDENT",
                 loginId: "",
                 section: "",
                 lastActivity: "",
@@ -61,6 +67,18 @@ export default function Signup() {
                 value={user.password}
                 onChange={(e) => setUser({ ...user, password: e.target.value })}
             />
+            <label htmlFor="wd-role" className="block text-sm text-neutral-700">
+                I am a
+            </label>
+            <select
+                id="wd-role"
+                className="wd-role w-full rounded border border-neutral-300 px-3 py-2"
+                value={user.role}
+                onChange={(e) => setUser({ ...user, role: e.target.value as SignupRole })}
+            >
+                <option value="STUDENT">Student</option>
+                <option value="FACULTY">Faculty</option>
+            </select>
             <button
                 type="button"
                 onClick={signup}

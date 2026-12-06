@@ -9,6 +9,7 @@ import * as client from "../../../account/client";
 import type { User } from "../../../account/users/page";
 import type { User as AccountUser } from "../../../account/AccountContext";
 import { ROLE_OPTIONS } from "../../../account/users/roles";
+import useRole from "../../../account/useRole";
 
 const messageFrom = (e: unknown) =>
     axios.isAxiosError(e) ? (e.response?.data?.message ?? e.message) : String(e);
@@ -28,6 +29,8 @@ export default function PeopleDetails({
     // What's in the email box and role dropdown while editing (user holds what's saved).
     const [email, setEmail] = useState("");
     const [role, setRole] = useState<AccountUser["role"]>("STUDENT");
+    // Only an admin can change a role; others edit name and email only.
+    const { isAdmin } = useRole();
     // Lets saveUser ask the browser whether the email box holds a valid address.
     const emailRef = useRef<HTMLInputElement>(null);
 
@@ -151,8 +154,8 @@ export default function PeopleDetails({
             <br />
             {/* Role: text normally, the same choices as the Users filter while editing (minus "All Roles"). */}
             <b>Roles:</b>{" "}
-            {!editing && <span className="wd-roles">{user.role}</span>}
-            {editing && (
+            {!(editing && isAdmin) && <span className="wd-roles">{user.role}</span>}
+            {editing && isAdmin && (
                 <select
                     aria-label="Role"
                     value={role}

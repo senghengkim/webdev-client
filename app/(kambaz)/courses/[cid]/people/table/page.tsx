@@ -8,6 +8,7 @@ import { emptyUser, useAccountContext, type User } from "../../../../account/Acc
 import * as usersClient from "../../../../users/client";
 import type { Person } from "../../../../users/client";
 import * as enrollmentsClient from "../../../../enrollments/client";
+import useRole from "../../../../account/useRole";
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { password: _omit, ...emptyPerson } = emptyUser;
@@ -20,6 +21,8 @@ export default function PeopleTable() {
     const cid = typeof params.cid === "string" ? params.cid : "";
     const { currentUser } = useAccountContext();
     const canManagePeople = currentUser?.role === "FACULTY" || currentUser?.role === "ADMIN";
+    // Faculty add people as students; only an admin picks or changes a role.
+    const { isAdmin } = useRole();
     const [people, setPeople] = useState<Person[]>([]);
     const [person, setPerson] = useState<Person>(emptyPerson);
     const [showForm, setShowForm] = useState(false);
@@ -155,18 +158,20 @@ export default function PeopleTable() {
                         onChange={(e) => setPerson({ ...person, email: e.target.value })}
                         className="rounded border border-neutral-300 px-3 py-1.5"
                     />
-                    <select
-                        aria-label="Role"
-                        value={person.role}
-                        onChange={(e) => setPerson({ ...person, role: e.target.value as User["role"] })}
-                        className="rounded border border-neutral-300 px-3 py-1.5"
-                    >
-                        <option value="STUDENT">Student</option>
-                        <option value="TA">Teaching assistant</option>
-                        <option value="FACULTY">Faculty</option>
-                        <option value="ADMIN">Admin</option>
-                        <option value="USER">User</option>
-                    </select>
+                    {isAdmin && (
+                        <select
+                            aria-label="Role"
+                            value={person.role}
+                            onChange={(e) => setPerson({ ...person, role: e.target.value as User["role"] })}
+                            className="rounded border border-neutral-300 px-3 py-1.5"
+                        >
+                            <option value="STUDENT">Student</option>
+                            <option value="TA">Teaching assistant</option>
+                            <option value="FACULTY">Faculty</option>
+                            <option value="ADMIN">Admin</option>
+                            <option value="USER">User</option>
+                        </select>
+                    )}
                     <button
                         type="submit"
                         id="wd-add-person-submit"

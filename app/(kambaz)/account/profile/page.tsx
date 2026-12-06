@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAccountContext, type User } from "../AccountContext";
 import * as client from "../client";
+import useRole from "../useRole";
 
 export default function Profile() {
     const [profile, setProfile] = useState<User | null>(null);
     const { currentUser, setCurrentUser } = useAccountContext();
     const router = useRouter();
+    const { isAdmin } = useRole();
 
     useEffect(() => {
         if (!currentUser) {
@@ -72,18 +74,26 @@ export default function Profile() {
                 placeholder="Email"
                 className="w-full rounded border border-neutral-300 px-3 py-2"
             />
-            <select
-                id="wd-role"
-                value={profile.role}
-                onChange={(e) => setProfile({ ...profile, role: e.target.value as User["role"] })}
-                className="w-full rounded border border-neutral-300 px-3 py-2"
-            >
-                <option value="USER">User</option>
-                <option value="ADMIN">Admin</option>
-                <option value="FACULTY">Faculty</option>
-                <option value="STUDENT">Student</option>
-                <option value="TA">Teaching assistant</option>
-            </select>
+            {/* Only an admin can change a role; everyone else just sees theirs. */}
+            {!isAdmin && (
+                <p id="wd-role" className="text-sm text-neutral-700">
+                    Role: <span className="font-semibold">{profile.role}</span>
+                </p>
+            )}
+            {isAdmin && (
+                <select
+                    id="wd-role"
+                    value={profile.role}
+                    onChange={(e) => setProfile({ ...profile, role: e.target.value as User["role"] })}
+                    className="w-full rounded border border-neutral-300 px-3 py-2"
+                >
+                    <option value="USER">User</option>
+                    <option value="ADMIN">Admin</option>
+                    <option value="FACULTY">Faculty</option>
+                    <option value="STUDENT">Student</option>
+                    <option value="TA">Teaching assistant</option>
+                </select>
+            )}
             <button
                 type="button"
                 onClick={updateProfile}
