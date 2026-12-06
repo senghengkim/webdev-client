@@ -47,16 +47,19 @@ export const findModulesForCourse = async (courseId: string): Promise<CourseModu
     return response.data;
 };
 
+// Creating, editing and deleting modules and assignments is faculty-only on the server, which reads
+// the role from the session. So these writes send the session cookie (axiosWithCredentials);
+// with plain axios the cookie stays behind and the server answers 401 "Sign in first."
 export const createModuleForCourse = async (
     courseId: string,
     module: Partial<CourseModule>,
 ): Promise<CourseModule> => {
-    const response = await axios.post(`${COURSES_API}/${courseId}/modules`, module);
+    const response = await axiosWithCredentials.post(`${COURSES_API}/${courseId}/modules`, module);
     return response.data;
 };
 
 export const deleteModule = async (moduleId: string) => {
-    const response = await axios.delete(`${MODULES_API}/${moduleId}`);
+    const response = await axiosWithCredentials.delete(`${MODULES_API}/${moduleId}`);
     return response.data;
 };
 
@@ -64,7 +67,7 @@ export const updateModule = async (module: CourseModule): Promise<CourseModule> 
     // `editing` is UI-only state; keep it off the server.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { editing, ...serverModule } = module;
-    const { data } = await axios.put(`${MODULES_API}/${module._id}`, serverModule);
+    const { data } = await axiosWithCredentials.put(`${MODULES_API}/${module._id}`, serverModule);
     return data;
 };
 
@@ -77,16 +80,16 @@ export const createAssignmentForCourse = async (
     courseId: string,
     assignment: AssignmentDraft,
 ): Promise<Assignment> => {
-    const { data } = await axios.post(`${COURSES_API}/${courseId}/assignments`, assignment);
+    const { data } = await axiosWithCredentials.post(`${COURSES_API}/${courseId}/assignments`, assignment);
     return data;
 };
 
 export const updateAssignment = async (assignment: Assignment): Promise<Assignment> => {
-    const { data } = await axios.put(`${ASSIGNMENTS_API}/${assignment._id}`, assignment);
+    const { data } = await axiosWithCredentials.put(`${ASSIGNMENTS_API}/${assignment._id}`, assignment);
     return data;
 };
 
 export const deleteAssignment = async (assignmentId: string) => {
-    const { data } = await axios.delete(`${ASSIGNMENTS_API}/${assignmentId}`);
+    const { data } = await axiosWithCredentials.delete(`${ASSIGNMENTS_API}/${assignmentId}`);
     return data;
 };
