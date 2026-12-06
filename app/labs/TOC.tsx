@@ -8,10 +8,13 @@ const LINKS = [
     { href: "/labs/lab1", id: "wd-lab1-link", label: "Lab 1", match: (p: string) => p.endsWith("/lab1") || p.includes("/lab1/") },
     { href: "/labs/lab2", id: "wd-lab2-link", label: "Lab 2", match: (p: string) => p.includes("/lab2") },
     { href: "/labs/lab3", id: "wd-lab3-link", label: "Lab 3", match: (p: string) => p.includes("/lab3") },
+    { href: "/labs/lab4", id: "wd-lab4-link", label: "Lab 4", match: (p: string) => p.includes("/lab4") },
     { href: "/labs/lab5", id: "wd-lab5-link", label: "Lab 5", match: (p: string) => p.includes("/lab5") },
     { href: "/labs/lab6", id: "wd-lab6-link", label: "Lab 6", match: (p: string) => p.includes("/lab6") },
     { href: "/", id: "wd-kambaz-link", label: "Kambaz", match: () => false },
     { href: "https://kambaz.dev/book/ch3", id: "wd-book-ch3-link", label: "Book Ch3", match: () => false },
+    // This Next.js app's source on GitHub.
+    { href: "https://github.com/senghengkim/webdev-client", id: "wd-github", label: "GitHub", match: () => false },
     // Node server: its source on GitHub and its deployed root on Render.
     { href: "https://github.com/senghengkim/webdev-server/tree/ch6", id: "wd-server-github-link", label: "Server GitHub", match: () => false },
     { href: "https://webdev-server-ch6-ct46.onrender.com", id: "wd-server-link", label: "Server", match: () => false },

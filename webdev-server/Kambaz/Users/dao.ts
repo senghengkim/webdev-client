@@ -38,8 +38,6 @@ export default function UsersDao() {
             $or: [{ firstName: { $regex: regex } }, { lastName: { $regex: regex } }],
         });
     };
-    // Course People still reads enrollments from memory until §6.4, so it looks users up by a list of ids.
-    const findUsersByIds = (userIds: string[]) => model.find({ _id: { $in: userIds } });
     return {
         createUser,
         findAllUsers,
@@ -50,6 +48,5 @@ export default function UsersDao() {
         deleteUser,
         findUsersByRole,
         findUsersByPartialName,
-        findUsersByIds,
     };
 }

@@ -3,7 +3,6 @@ import express from "express";
 import mongoose from "mongoose"; // load the mongoose library
 import cors from "cors";
 import session, { type SessionOptions } from "express-session";
-import db from "./Kambaz/Database";
 import UserRoutes from "./Kambaz/Users/routes";
 import CourseRoutes from "./Kambaz/Courses/routes";
 import ModuleRoutes from "./Kambaz/Modules/routes";
@@ -44,10 +43,10 @@ if (process.env.SERVER_ENV !== "development") {
 app.use(session(sessionOptions));
 app.use(express.json());
 UserRoutes(app);
-CourseRoutes(app, db);
-ModuleRoutes(app, db);
-AssignmentRoutes(app, db);
-EnrollmentRoutes(app, db);
+CourseRoutes(app); // courses come from MongoDB now, so no db argument
+ModuleRoutes(app); // modules come from MongoDB now too
+AssignmentRoutes(app); // assignments come from MongoDB now too
+EnrollmentRoutes(app); // enrollments come from MongoDB now too
 Lab5(app);
 Lab6(app);
 Hello(app);

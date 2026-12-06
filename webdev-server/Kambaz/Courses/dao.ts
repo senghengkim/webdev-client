@@ -1,36 +1,39 @@
+import model from "./model";
 import { v4 as uuidv4 } from "uuid";
 import type { Database } from "../Database";
 
+// Same fields as courses.json; routes use it to type request bodies.
 export type Course = Database["courses"][number];
 
-export default function CoursesDao(db: Database) {
+// No more `db` argument: every function talks to the "courses" collection through the model.
+// Each one returns a promise, so routes must await it.
+export default function CoursesDao() {
+    // Every course document.
     function findAllCourses() {
-        return db.courses;
+        return model.find();
     }
-    function findCoursesForEnrolledUser(userId: string) {
-        const { courses, enrollments } = db;
-        return courses.filter((course) =>
-            enrollments.some(
-                (enrollment) => enrollment.user === userId && enrollment.course === course._id
-            )
-        );
+    // One course by primary key (null if there is none).
+    function findCourseById(courseId: string) {
+        return model.findById(courseId);
     }
+    // Insert a copy of the course with a fresh string id; resolves to the saved document.
     function createCourse(course: Partial<Course>) {
-        const newCourse = { ...course, _id: uuidv4() } as Course;
-        db.courses = [...db.courses, newCourse];
-        return newCourse;
+        const newCourse = { ...course, _id: uuidv4() };
+        return model.create(newCourse);
     }
+    // Remove the course document; the status says how many were deleted.
     function deleteCourse(courseId: string) {
-        const { courses, enrollments } = db;
-        db.courses = courses.filter((course) => course._id !== courseId);
-        db.enrollments = enrollments.filter((enrollment) => enrollment.course !== courseId);
+        return model.deleteOne({ _id: courseId });
     }
+    // $set changes only the fields sent (e.g. name, description); MongoDB does the merge.
     function updateCourse(courseId: string, courseUpdates: Partial<Course>) {
-        const { courses } = db;
-        const course = courses.find((course) => course._id === courseId);
-        if (!course) return undefined;
-        Object.assign(course, courseUpdates, { _id: courseId });
-        return course;
+        return model.updateOne({ _id: courseId }, { $set: courseUpdates });
     }
-    return { findAllCourses, findCoursesForEnrolledUser, createCourse, deleteCourse, updateCourse };
+    return {
+        findAllCourses,
+        findCourseById,
+        createCourse,
+        deleteCourse,
+        updateCourse,
+    };
 }

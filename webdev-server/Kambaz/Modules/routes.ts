@@ -1,43 +1,53 @@
 import type { Express, Request, Response } from "express";
-import type { Database } from "../Database";
 import ModulesDao, { type Module } from "./dao";
 
-export default function ModuleRoutes(app: Express, db: Database) {
-    const dao = ModulesDao(db);
+// Modules now come from MongoDB. The URLs are the same as Chapter 5; only where the documents live changed.
+export default function ModuleRoutes(app: Express) {
+    const dao = ModulesDao();
 
-    const findModulesForCourse = (req: Request<{ courseId: string }>, res: Response) => {
-        const { courseId } = req.params;
-        res.json(dao.findModulesForCourse(courseId));
+    // GET /api/courses/:courseId/modules: this course's modules.
+    const findModulesForCourse = async (req: Request<{ courseId: string }>, res: Response) => {
+        const modules = await dao.findModulesForCourse(req.params.courseId);
+        res.json(modules);
     };
-    const createModuleForCourse = (
+    // POST /api/courses/:courseId/modules: the course comes from the path, not the body.
+    const createModuleForCourse = async (
         req: Request<{ courseId: string }, any, Partial<Module>>,
         res: Response
     ) => {
-        const { courseId } = req.params;
-        const module = { ...req.body, course: courseId };
-        const newModule = dao.createModule(module);
+        const module = { ...req.body, course: req.params.courseId };
+        const newModule = await dao.createModule(module);
         res.json(newModule);
     };
-    const deleteModule = (req: Request<{ moduleId: string }>, res: Response) => {
+    // DELETE /api/modules/:moduleId: 404 if there was nothing to delete.
+    const deleteModule = async (req: Request<{ moduleId: string }>, res: Response) => {
         const { moduleId } = req.params;
-        dao.deleteModule(moduleId);
-        res.sendStatus(200);
-    };
-    const updateModule = (
-        req: Request<{ moduleId: string }, any, Partial<Module>>,
-        res: Response
-    ) => {
-        const { moduleId } = req.params;
-        const status = dao.updateModule(moduleId, req.body);
-        if (!status) {
+        const status = await dao.deleteModule(moduleId);
+        if (status.deletedCount === 0) {
             res.status(404).json({ message: `Module ${moduleId} not found` });
             return;
         }
         res.json(status);
     };
+    // PUT /api/modules/:moduleId: apply the edits, then send back the saved module.
+    const updateModule = async (
+        req: Request<{ moduleId: string }, any, Partial<Module>>,
+        res: Response
+    ) => {
+        const { moduleId } = req.params;
+        // The id in the path decides which module changes; never try to rewrite _id itself.
+        const { _id, ...moduleUpdates } = req.body;
+        const status = await dao.updateModule(moduleId, moduleUpdates);
+        if (status.matchedCount === 0) {
+            res.status(404).json({ message: `Module ${moduleId} not found` });
+            return;
+        }
+        // The Modules page puts the response into its Zustand cache, so return the module, not the status.
+        res.json(await dao.findModuleById(moduleId));
+    };
 
     app.get("/api/courses/:courseId/modules", findModulesForCourse);
     app.post("/api/courses/:courseId/modules", createModuleForCourse);
-    app.put("/api/modules/:moduleId", updateModule);
     app.delete("/api/modules/:moduleId", deleteModule);
+    app.put("/api/modules/:moduleId", updateModule);
 }

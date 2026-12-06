@@ -1,9 +1,9 @@
 import type { Express, Request, Response } from "express";
-import type { Database } from "../Database";
 import EnrollmentsDao from "./dao";
 
-export default function EnrollmentRoutes(app: Express, db: Database) {
-    const dao = EnrollmentsDao(db);
+// Enrollments now come from MongoDB. Same URLs as Chapter 5; each handler awaits the DAO.
+export default function EnrollmentRoutes(app: Express) {
+    const dao = EnrollmentsDao();
 
     // ":uid" may be "current", meaning the user signed in to this session.
     const resolveUserId = (req: Request<{ uid: string }>, res: Response) => {
@@ -17,24 +17,30 @@ export default function EnrollmentRoutes(app: Express, db: Database) {
         return currentUser._id;
     };
 
-    const findAllEnrollments = (req: Request, res: Response) => {
-        res.json(dao.findAllEnrollments());
+    // GET /api/enrollments: the Dashboard uses this for each card's Enroll/Unenroll button.
+    const findAllEnrollments = async (req: Request, res: Response) => {
+        res.json(await dao.findAllEnrollments());
     };
-    const findEnrollmentsForUser = (req: Request<{ uid: string }>, res: Response) => {
+    // GET /api/users/:uid/enrollments
+    const findEnrollmentsForUser = async (req: Request<{ uid: string }>, res: Response) => {
         const userId = resolveUserId(req, res);
         if (!userId) return;
-        res.json(dao.findEnrollmentsForUser(userId));
+        res.json(await dao.findEnrollmentsForUser(userId));
     };
-    const enrollUserInCourse = (req: Request<{ uid: string; cid: string }>, res: Response) => {
+    // POST /api/users/:uid/courses/:cid: inserts an enrollment document (or returns the existing one).
+    const enrollUserInCourse = async (req: Request<{ uid: string; cid: string }>, res: Response) => {
         const userId = resolveUserId(req, res);
         if (!userId) return;
-        res.json(dao.enrollUserInCourse(userId, req.params.cid));
+        res.json(await dao.enrollUserInCourse(userId, req.params.cid));
     };
-    const unenrollUserFromCourse = (req: Request<{ uid: string; cid: string }>, res: Response) => {
+    // DELETE /api/users/:uid/courses/:cid: deletes that enrollment document.
+    const unenrollUserFromCourse = async (
+        req: Request<{ uid: string; cid: string }>,
+        res: Response
+    ) => {
         const userId = resolveUserId(req, res);
         if (!userId) return;
-        dao.unenrollUserFromCourse(userId, req.params.cid);
-        res.sendStatus(200);
+        res.json(await dao.unenrollUserFromCourse(userId, req.params.cid));
     };
 
     app.get("/api/enrollments", findAllEnrollments);

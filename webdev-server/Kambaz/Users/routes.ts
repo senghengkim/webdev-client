@@ -1,7 +1,6 @@
 import type { Express, Request, Response } from "express";
 import mongoose from "mongoose";
 import UsersDao, { type User } from "./dao";
-import db from "../Database";
 import EnrollmentsDao from "../Enrollments/dao";
 
 // Tell TypeScript what this app stores in req.session.
@@ -14,8 +13,8 @@ declare module "express-session" {
 // The DAO now talks to MongoDB, so every call returns a promise: each handler is async and awaits it.
 export default function UserRoutes(app: Express) {
     const dao = UsersDao();
-    // Enrollments are still in memory until §6.4; only Course People needs them here.
-    const enrollmentsDao = EnrollmentsDao(db);
+    // Only used to remove a deleted user's enrollments.
+    const enrollmentsDao = EnrollmentsDao();
 
     // Faculty (and admins) manage people; other users only read.
     const isFaculty = (user?: User) => user?.role === "FACULTY" || user?.role === "ADMIN";
@@ -148,15 +147,9 @@ export default function UserRoutes(app: Express) {
             res.status(404).json({ message: `User ${req.params.userId} not found` });
             return;
         }
+        // "This removes them from every course": drop their enrollment documents too.
+        await enrollmentsDao.unenrollUserFromAllCourses(req.params.userId);
         res.json(deleted);
-    };
-    // Course People: ids come from the in-memory enrollments, user details from MongoDB.
-    const findUsersForCourse = async (req: Request<{ cid: string }>, res: Response) => {
-        const userIds = enrollmentsDao
-            .findAllEnrollments()
-            .filter((enrollment) => enrollment.course === req.params.cid)
-            .map((enrollment) => enrollment.user);
-        res.json(await dao.findUsersByIds(userIds));
     };
 
     app.post("/api/users/signup", signup);
@@ -168,5 +161,5 @@ export default function UserRoutes(app: Express) {
     app.put("/api/users/:userId", updateUser);
     app.post("/api/users", createUser);
     app.delete("/api/users/:userId", deleteUser);
-    app.get("/api/courses/:cid/users", findUsersForCourse);
+    // GET /api/courses/:cid/users moved to Courses routes (§6.4.3.5).
 }

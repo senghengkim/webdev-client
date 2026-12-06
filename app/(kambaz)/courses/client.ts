@@ -15,6 +15,12 @@ export const fetchAllCourses = async (): Promise<Course[]> => {
     return data;
 };
 
+// GET /api/courses/:courseId: one course straight from MongoDB.
+export const findCourseById = async (courseId: string): Promise<Course> => {
+    const { data } = await axios.get(`${COURSES_API}/${courseId}`);
+    return data;
+};
+
 export const findMyCourses = async (): Promise<Course[]> => {
     const { data } = await axiosWithCredentials.get(`${USERS_API}/current/courses`);
     return data;

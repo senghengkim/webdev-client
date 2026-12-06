@@ -135,11 +135,19 @@ export default function Dashboard() {
                         >
                             Add
                         </button>
+                        {/* The form starts as emptyCourse (_id "0"); only a card's Edit button fills in a real _id.
+                            Until then there is nothing to update, so the server would answer "Course 0 not found". */}
                         <button
                             type="button"
-                            className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+                            className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
                             id="wd-update-course-click"
                             onClick={onUpdateCourse}
+                            disabled={course._id === emptyCourse._id}
+                            title={
+                                course._id === emptyCourse._id
+                                    ? "Click Edit on a course first"
+                                    : `Update ${course.name}`
+                            }
                         >
                             Update
                         </button>
@@ -184,7 +192,15 @@ export default function Dashboard() {
                         key={c._id}
                         course={c}
                         canManage={canManageCourses}
-                        onEdit={() => setCourse(c)}
+                        // MongoDB stores dates as Date, so they arrive as "2023-01-10T00:00:00.000Z";
+                        // a date input only accepts "2023-01-10".
+                        onEdit={() =>
+                            setCourse({
+                                ...c,
+                                startDate: c.startDate?.slice(0, 10) ?? "",
+                                endDate: c.endDate?.slice(0, 10) ?? "",
+                            })
+                        }
                         onDelete={() => onDeleteCourse(c._id)}
                         onEnroll={() => onEnroll(c._id)}
                         onUnenroll={() => onUnenroll(c._id)}

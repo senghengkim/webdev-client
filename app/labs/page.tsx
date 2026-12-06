@@ -43,6 +43,11 @@ export default function Labs() {
                         Lab 5
                     </Link>
                 </li>
+                <li>
+                    <Link href="/labs/lab6" id="wd-lab6-link">
+                        Lab 6
+                    </Link>
+                </li>
             </ul>
         </div>
     );
