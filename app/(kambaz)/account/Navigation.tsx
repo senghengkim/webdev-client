@@ -16,6 +16,10 @@ export default function AccountNavigation() {
     const links = currentUser
         ? allLinks.filter((link) => link.path === "/account/profile")
         : allLinks.filter((link) => link.path !== "/account/profile");
+    // Only administrators see the Users screen link.
+    if (currentUser?.role === "ADMIN") {
+        links.push({ label: "Users", path: "/account/users", id: "wd-account-users-link" });
+    }
 
     return (
         <div id="wd-account-navigation" className="wd list-group rounded-none text-lg" style={{ width: "140px", minWidth: "140px" }}>

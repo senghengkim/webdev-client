@@ -22,10 +22,10 @@ export default function CourseRoutes(app: Express, db: Database) {
         return true;
     };
 
-    const findAllCourses = (req: Request, res: Response) => {
-        res.json(dao.findAllCourses());
+    const findAllCourses = async (req: Request, res: Response) => {
+        res.json(await dao.findAllCourses());
     };
-    const findCoursesForEnrolledUser = (req: Request<{ userId: string }>, res: Response) => {
+    const findCoursesForEnrolledUser = async (req: Request<{ userId: string }>, res: Response) => {
         let { userId } = req.params;
         if (userId === "current") {
             const currentUser = req.session["currentUser"];
@@ -35,28 +35,28 @@ export default function CourseRoutes(app: Express, db: Database) {
             }
             userId = currentUser._id;
         }
-        res.json(dao.findCoursesForEnrolledUser(userId));
+        res.json(await dao.findCoursesForEnrolledUser(userId));
     };
-    const createCourse = (req: Request<{}, any, Partial<Course>>, res: Response) => {
+    const createCourse = async (req: Request<{}, any, Partial<Course>>, res: Response) => {
         if (!requireFaculty(req, res)) return;
         const currentUser = req.session["currentUser"]!;
-        const newCourse = dao.createCourse(req.body);
-        enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id);
+        const newCourse = await dao.createCourse(req.body);
+        await enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id);
         res.json(newCourse);
     };
-    const deleteCourse = (req: Request<{ courseId: string }>, res: Response) => {
+    const deleteCourse = async (req: Request<{ courseId: string }>, res: Response) => {
         if (!requireFaculty(req, res)) return;
         const { courseId } = req.params;
-        dao.deleteCourse(courseId);
+        await dao.deleteCourse(courseId);
         res.sendStatus(200);
     };
-    const updateCourse = (
+    const updateCourse = async (
         req: Request<{ courseId: string }, any, Partial<Course>>,
         res: Response
     ) => {
         if (!requireFaculty(req, res)) return;
         const { courseId } = req.params;
-        const status = dao.updateCourse(courseId, req.body);
+        const status = await dao.updateCourse(courseId, req.body);
         if (!status) {
             res.status(404).json({ message: `Course ${courseId} not found` });
             return;

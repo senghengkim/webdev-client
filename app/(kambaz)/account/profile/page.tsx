@@ -44,7 +44,7 @@ export default function Profile() {
             />
             <input
                 id="wd-password"
-                value={profile.password}
+                value={profile.password ?? ""}
                 onChange={(e) => setProfile({ ...profile, password: e.target.value })}
                 placeholder="password"
                 type="password"

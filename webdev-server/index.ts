@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import mongoose from "mongoose"; // load the mongoose library
 import cors from "cors";
 import session, { type SessionOptions } from "express-session";
 import db from "./Kambaz/Database";
@@ -10,11 +11,22 @@ import AssignmentRoutes from "./Kambaz/Assignments/routes";
 import EnrollmentRoutes from "./Kambaz/Enrollments/routes";
 import Hello from "./Hello";
 import Lab5 from "./Lab5/index";
+import Lab6 from "./Lab6/index";
+// Read the database address from .env (Render will hold the Atlas one); fall back to the local database.
+const CONNECTION_STRING =
+    process.env.DATABASE_CONNECTION_STRING ||
+    "mongodb://127.0.0.1:27017/kambaz";
+await mongoose.connect(CONNECTION_STRING); // connect to the kambaz database
 const app = express();
+// CLIENT_URL may list several client sites, separated by commas (for example the a5 and ch6 Vercel links).
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:3000")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 app.use(
     cors({
         credentials: true,
-        origin: process.env.CLIENT_URL || "http://localhost:3000",
+        origin: allowedOrigins,
     })
 );
 const sessionOptions: SessionOptions = {
@@ -31,11 +43,12 @@ if (process.env.SERVER_ENV !== "development") {
 }
 app.use(session(sessionOptions));
 app.use(express.json());
-UserRoutes(app, db);
+UserRoutes(app);
 CourseRoutes(app, db);
 ModuleRoutes(app, db);
 AssignmentRoutes(app, db);
 EnrollmentRoutes(app, db);
 Lab5(app);
+Lab6(app);
 Hello(app);
 app.listen(process.env.PORT || 4000);
