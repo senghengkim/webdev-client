@@ -37,6 +37,10 @@ export default function EnrollmentsDao() {
             enrollmentDate: new Date(),
         });
     }
+    // True if this user is enrolled in this course (quizzes are only for a course's students).
+    async function isUserEnrolled(userId: string, courseId: string) {
+        return (await model.exists({ user: userId, course: courseId })) !== null;
+    }
     function unenrollUserFromCourse(userId: string, courseId: string) {
         return model.deleteOne({ user: userId, course: courseId });
     }
@@ -54,6 +58,7 @@ export default function EnrollmentsDao() {
         findCoursesForUser,
         findUsersForCourse,
         enrollUserInCourse,
+        isUserEnrolled,
         unenrollUserFromCourse,
         unenrollAllUsersFromCourse,
         unenrollUserFromAllCourses,

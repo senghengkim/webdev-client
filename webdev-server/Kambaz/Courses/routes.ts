@@ -2,6 +2,8 @@ import type { Express, Request, Response } from "express";
 import CoursesDao, { type Course } from "./dao";
 import EnrollmentsDao from "../Enrollments/dao";
 import UsersDao from "../Users/dao";
+import QuizzesDao from "../Quizzes/dao";
+import AttemptsDao from "../Attempts/dao";
 import requireRole, { FACULTY_ROLES } from "../requireRole";
 
 // Courses and enrollments both come from MongoDB now. The URLs are the same as Chapter 5.
@@ -12,6 +14,9 @@ export default function CourseRoutes(app: Express) {
     const enrollmentsDao = EnrollmentsDao();
     // Looks up a user's role when the Dashboard asks for someone other than the signed-in user.
     const usersDao = UsersDao();
+    // Used to delete a course's quizzes and attempts along with the course.
+    const quizzesDao = QuizzesDao();
+    const attemptsDao = AttemptsDao();
 
     // Only signed-in faculty (and admins) may change courses: 401 signed out, 403 students.
     const facultyOnly = requireRole(...FACULTY_ROLES);
@@ -83,6 +88,9 @@ export default function CourseRoutes(app: Express) {
         }
         // Course first, then enrollments: if the course id was wrong, no enrollments are touched.
         await enrollmentsDao.unenrollAllUsersFromCourse(courseId);
+        // ...and its quizzes and every attempt at them, so nothing points at a course that's gone.
+        await quizzesDao.deleteQuizzesForCourse(courseId);
+        await attemptsDao.deleteAttemptsForCourse(courseId);
         res.json(status);
     };
     // PUT /api/courses/:courseId: apply the edits, then send back the saved course.

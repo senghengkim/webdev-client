@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import mongoose from "mongoose";
 import UsersDao, { type User } from "./dao";
 import EnrollmentsDao from "../Enrollments/dao";
+import AttemptsDao from "../Attempts/dao";
 import { isAdmin } from "../requireRole";
 
 // Tell TypeScript what this app stores in req.session.
@@ -16,6 +17,8 @@ export default function UserRoutes(app: Express) {
     const dao = UsersDao();
     // Only used to remove a deleted user's enrollments.
     const enrollmentsDao = EnrollmentsDao();
+    // Used to delete a deleted user's quiz attempts.
+    const attemptsDao = AttemptsDao();
 
     // Store a plain object (not a Mongoose document) in the session. The schema's
     // select: false already leaves the password out of every query result.
@@ -142,6 +145,8 @@ export default function UserRoutes(app: Express) {
         }
         // "This removes them from every course": drop their enrollment documents too.
         await enrollmentsDao.unenrollUserFromAllCourses(req.params.userId);
+        // ...and their quiz attempts.
+        await attemptsDao.deleteAttemptsForUser(req.params.userId);
         // If someone deleted their own account, don't leave them signed in as a user that no longer exists.
         if (sessionUser?._id === req.params.userId) {
             delete req.session["currentUser"];

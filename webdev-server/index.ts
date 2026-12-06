@@ -8,6 +8,8 @@ import CourseRoutes from "./Kambaz/Courses/routes";
 import ModuleRoutes from "./Kambaz/Modules/routes";
 import AssignmentRoutes from "./Kambaz/Assignments/routes";
 import EnrollmentRoutes from "./Kambaz/Enrollments/routes";
+import QuizRoutes from "./Kambaz/Quizzes/routes";
+import AttemptRoutes from "./Kambaz/Attempts/routes";
 import Hello from "./Hello";
 import Lab5 from "./Lab5/index";
 import Lab6 from "./Lab6/index";
@@ -47,6 +49,8 @@ CourseRoutes(app); // courses come from MongoDB now, so no db argument
 ModuleRoutes(app); // modules come from MongoDB now too
 AssignmentRoutes(app); // assignments come from MongoDB now too
 EnrollmentRoutes(app); // enrollments come from MongoDB now too
+QuizRoutes(app); // final project: quizzes (questions inside each quiz)
+AttemptRoutes(app); // final project: students' graded quiz submissions
 Lab5(app);
 Lab6(app);
 Hello(app);
