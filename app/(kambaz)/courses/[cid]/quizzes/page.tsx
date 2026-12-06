@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { FaPlus, FaSearch } from "react-icons/fa";
 import QuizItem from "./QuizItem";
 import { useQuizzesStore } from "../../../store/quizzesStore";
@@ -21,6 +21,10 @@ export default function Quizzes() {
     // by every course, so until the new course's list arrives we show "Loading" instead of the old one.
     const [loadedCid, setLoadedCid] = useState<string>();
     const [error, setError] = useState("");
+    const router = useRouter();
+    const addQuiz = useQuizzesStore((state) => state.addQuiz);
+    const [creating, setCreating] = useState(false);
+    const [createError, setCreateError] = useState("");
 
     // Load this course's quizzes whenever the course (cid) or the signed-in user changes:
     // a different course has a different list, and faculty and students get different lists.
@@ -37,6 +41,7 @@ export default function Quizzes() {
                 setQuizzes([]);
                 setError(client.errorMessage(e)); // e.g. "You are not enrolled in this course."
             }
+            setCreateError(""); // a "+ Quiz" error from the previous course doesn't belong here
             setLoadedCid(cid);
         };
         load();
@@ -44,6 +49,21 @@ export default function Quizzes() {
             ignore = true;
         };
     }, [cid, currentUser?._id, setQuizzes]);
+
+    // "+ Quiz" (faculty only). The server creates the quiz with every default filled in ("Unnamed Quiz",
+    // 20 minutes, unpublished, ...), so we send nothing. Then we add it to the list and open it.
+    const onAddQuiz = async () => {
+        setCreating(true); // disables the button so a double-click can't create two quizzes
+        setCreateError("");
+        try {
+            const quiz = await client.createQuiz(cid);
+            addQuiz(quiz);
+            router.push(`/courses/${cid}/quizzes/${quiz._id}`);
+        } catch (e) {
+            setCreateError(client.errorMessage(e)); // e.g. "Only FACULTY or ADMIN can do this."
+            setCreating(false);
+        }
+    };
 
     const loading = loadedCid !== cid;
     const visibleQuizzes = quizzes.filter((quiz) =>
@@ -64,16 +84,22 @@ export default function Quizzes() {
                     />
                 </div>
                 {isFaculty && (
-                    // T18 wires this up: create a quiz with the defaults and open it.
                     <button
                         id="wd-add-quiz"
                         type="button"
-                        className="inline-flex items-center gap-1 rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
+                        disabled={creating}
+                        onClick={onAddQuiz}
+                        className="inline-flex items-center gap-1 rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60"
                     >
-                        <FaPlus /> Quiz
+                        <FaPlus /> {creating ? "Creating…" : "Quiz"}
                     </button>
                 )}
             </div>
+            {createError && (
+                <p id="wd-add-quiz-error" className="mb-3 text-red-600">
+                    Couldn&apos;t create the quiz: {createError}
+                </p>
+            )}
 
             <h3 id="wd-quizzes-title" className="mb-3 rounded bg-neutral-200 p-3 text-lg">
                 Assignment Quizzes
