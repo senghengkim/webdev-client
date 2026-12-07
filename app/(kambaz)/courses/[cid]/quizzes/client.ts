@@ -73,6 +73,12 @@ export const submitAttempt = async (
     return data;
 };
 
+// POST /api/quizzes/:qid/access-code -> resolves if the code is right, throws (403) if it's wrong.
+// The Take Quiz page asks for the code before showing the questions.
+export const checkAccessCode = async (quizId: string, accessCode: string) => {
+    await axiosWithCredentials.post(`${QUIZZES_API}/${quizId}/access-code`, { accessCode });
+};
+
 // GET /api/quizzes/:qid/attempts/latest -> my last attempt (or null) and attempts used / allowed.
 export const findLatestAttempt = async (quizId: string): Promise<AttemptResult> => {
     const { data } = await axiosWithCredentials.get(`${QUIZZES_API}/${quizId}/attempts/latest`);
