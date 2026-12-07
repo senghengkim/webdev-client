@@ -5,7 +5,8 @@ import "./landing.css";
 // course section), and where the live app, the API, the source code and the design document are.
 // It's public: no sign-in needed. "Open Kambaz" goes to Sign in.
 
-const TEAM = [{ name: "Hengkim Seng", section: "CS 5610-02 (Web Development, Fall 2026, Mondays)" }];
+// An individual project: one author.
+const AUTHOR = { name: "Hengkim Seng", section: "CS 5610-02 (Web Development, Fall 2026, Mondays)" };
 
 const CLIENT_REPO = "https://github.com/senghengkim/webdev-client/tree/project";
 const SERVER_REPO = "https://github.com/senghengkim/webdev-server/tree/project";
@@ -55,18 +56,15 @@ export default function Landing() {
                 </div>
             </header>
 
-            <section aria-labelledby="wd-landing-team-heading" className="space-y-2">
-                <h2 id="wd-landing-team-heading" className="m-0 text-xl font-semibold">
-                    Team
+            <section aria-labelledby="wd-landing-author-heading" className="space-y-1">
+                <h2 id="wd-landing-author-heading" className="m-0 text-xl font-semibold">
+                    Built by
                 </h2>
-                <ul id="wd-landing-team" className="m-0 list-none space-y-1 p-0">
-                    {TEAM.map((member) => (
-                        <li key={member.name}>
-                            <span className="font-medium">{member.name}</span>
-                            <span className="text-neutral-600"> · {member.section}</span>
-                        </li>
-                    ))}
-                </ul>
+                <p id="wd-landing-author" className="m-0">
+                    <span className="font-medium">{AUTHOR.name}</span>
+                    <span className="text-neutral-600"> · {AUTHOR.section}</span>
+                </p>
+                <p className="m-0 text-sm text-neutral-500">Individual project.</p>
             </section>
 
             <section aria-labelledby="wd-landing-links-heading" className="space-y-2">

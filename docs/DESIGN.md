@@ -1,7 +1,7 @@
 # Kambaz Quizzes: Design and User Guide
 
 CS 5610 Web Development, Fall 2026, final project.
-**Team:** Hengkim Seng (CS 5610-02).
+**Built by:** Hengkim Seng (CS 5610-02), individual project.
 
 | | |
 |---|---|
@@ -174,3 +174,222 @@ Each rubric line was checked in the browser as faculty and as students while it 
 checked by calling the API directly as each kind of user. On the deployed API, CORS and the sign-in checks
 were confirmed (the client's URL is accepted, other sites are refused, and quiz routes answer 401 when
 signed out).
+
+## 8. Diagrams
+
+These are written in Mermaid, which GitHub draws as pictures.
+
+### 8.1 System architecture
+
+```mermaid
+flowchart LR
+    user(["Faculty or student<br/>in a browser"])
+
+    subgraph vercel["Vercel: Next.js client"]
+        pages["React pages<br/>quiz list, details, editor,<br/>preview, take, results"]
+        stores["Zustand stores<br/>user, courses, quizzes"]
+        api["client.ts<br/>axios withCredentials"]
+        pages <--> stores
+        pages --> api
+    end
+
+    subgraph render["Render: Express API"]
+        cors["CORS + express-session"]
+        roles["requireRole<br/>signed in / faculty / student"]
+        routes["routes.ts<br/>Quizzes, Attempts, Courses, ..."]
+        grade["grade.ts<br/>server-side grading"]
+        dao["DAOs + Mongoose models"]
+        cors --> roles --> routes
+        routes --> grade
+        routes --> dao
+    end
+
+    db[("MongoDB Atlas<br/>users, courses, enrollments,<br/>quizzes, attempts")]
+
+    user --> pages
+    api -- "HTTPS + session cookie" --> cors
+    dao --> db
+```
+
+### 8.2 Data model
+
+Questions live inside their quiz document; attempts are their own collection.
+
+```mermaid
+erDiagram
+    USERS ||--o{ ENROLLMENTS : "enrolls in"
+    COURSES ||--o{ ENROLLMENTS : "has"
+    USERS ||--o{ COURSES : "authors (faculty)"
+    COURSES ||--o{ QUIZZES : "has"
+    QUIZZES ||--o{ QUESTIONS : "embeds"
+    QUIZZES ||--o{ ATTEMPTS : "is taken in"
+    USERS ||--o{ ATTEMPTS : "submits (students)"
+
+    USERS {
+        string _id PK
+        string username
+        string role "STUDENT, FACULTY or ADMIN"
+    }
+    COURSES {
+        string _id PK
+        string name
+        string number
+        string author FK "the faculty who created it"
+    }
+    ENROLLMENTS {
+        string _id PK
+        string user FK
+        string course FK
+    }
+    QUIZZES {
+        string _id PK
+        string course FK
+        string title
+        string description "HTML"
+        number points "sum of question points"
+        string quizType
+        boolean multipleAttempts
+        number howManyAttempts
+        string showCorrectAnswers
+        string accessCode "never sent to students"
+        date availableDate
+        date dueDate
+        date untilDate
+        boolean published
+    }
+    QUESTIONS {
+        string _id
+        string type "MULTIPLE_CHOICE, TRUE_FALSE or FILL_IN_BLANK"
+        string title
+        number points
+        string question "HTML"
+        array choices "multiple choice"
+        boolean correctAnswer "true or false"
+        array possibleAnswers "fill in the blank"
+        boolean caseInsensitive "fill in the blank"
+    }
+    ATTEMPTS {
+        string _id PK
+        string quiz FK
+        string user FK "from the session"
+        string course FK
+        number attemptNumber "unique per quiz and user"
+        array answers "each marked right or wrong"
+        number score
+        number maxScore
+        date submittedAt
+    }
+```
+
+### 8.3 Who can do what
+
+```mermaid
+flowchart TB
+    faculty(["Faculty"])
+    student(["Student"])
+
+    subgraph quizzes["A course's Quizzes"]
+        create["+ Quiz, edit details<br/>and questions"]
+        publish["Publish / unpublish,<br/>copy, delete, sort"]
+        preview["Preview<br/>graded in the browser, not saved"]
+        list["See the quiz list"]
+        take["Take a published quiz<br/>graded and saved by the server"]
+        results["See my latest attempt<br/>score and answers"]
+    end
+
+    faculty --> create
+    faculty --> publish
+    faculty --> preview
+    faculty --> list
+    student --> list
+    student --> take
+    student --> results
+```
+
+### 8.4 A faculty member builds a quiz
+
+```mermaid
+flowchart LR
+    list["Quiz List"] -- "+ Quiz" --> editor
+    subgraph editor["Quiz Editor: works on a draft copy"]
+        details["Details tab<br/>title, instructions,<br/>settings, dates"]
+        questions["Questions tab<br/>+ New Question,<br/>Update Question / Cancel"]
+        details <--> questions
+    end
+    editor -- "Save" --> detailsPage["Quiz Details"]
+    editor -- "Save & Publish" --> list
+    editor -- "Cancel: nothing saved" --> list
+    detailsPage -- "Edit" --> editor
+    detailsPage -- "Preview" --> preview["Quiz Preview"]
+    preview -- "Edit Quiz" --> questions
+```
+
+### 8.5 A quiz's life
+
+```mermaid
+stateDiagram-v2
+    [*] --> Unpublished : + Quiz
+    Unpublished --> Published : ban icon, Publish, or Save and Publish
+    Published --> Unpublished : check icon or Unpublish
+    Unpublished --> [*] : Delete
+    Published --> [*] : Delete, also removes its attempts
+
+    state Published {
+        [*] --> NotAvailableYet
+        NotAvailableYet --> Available : Available from date passes
+        Available --> Closed : Until date passes
+    }
+```
+
+### 8.6 A student takes a quiz
+
+```mermaid
+sequenceDiagram
+    actor S as Student
+    participant C as Next.js client
+    participant A as Express API
+    participant D as MongoDB
+
+    S->>C: Open the quiz, click Start Quiz
+    C->>A: GET /api/quizzes/:qid and GET .../attempts/latest
+    A->>D: Load the quiz and my attempts
+    A-->>C: The quiz WITHOUT answers or access code,<br/>plus attempts used and allowed
+    opt The quiz has an access code
+        S->>C: Type the code
+        C->>A: POST /api/quizzes/:qid/access-code
+        A-->>C: OK, or 403 Wrong access code
+    end
+    S->>C: Answer the questions, then Submit<br/>or the timer runs out
+    C->>A: POST /api/quizzes/:qid/attempts<br/>only the answers
+    A->>A: Check again: student, enrolled, published,<br/>open dates, access code, attempts left
+    alt A rule fails
+        A-->>C: 403 with the reason
+    else Every rule passes
+        A->>A: Grade with grade.ts
+        A->>D: Save attempt number N for the session user
+        A-->>C: The graded attempt, plus the answer key<br/>only if Show Correct Answers allows it
+        C->>S: Results page: score and green check / red X answers
+    end
+```
+
+### 8.7 Can the student start the quiz?
+
+The Take Quiz page and the server both check these, in this order.
+
+```mermaid
+flowchart TD
+    start(["Student opens Take Quiz"]) --> signed{"Signed in<br/>as a student?"}
+    signed -- "no" --> denied["401 / 403<br/>faculty are sent to Preview"]
+    signed -- "yes" --> enrolled{"Enrolled in the course<br/>and the quiz is published?"}
+    enrolled -- "no" --> hidden["403 / 404<br/>the quiz doesn't exist for them"]
+    enrolled -- "yes" --> dates{"Between Available from<br/>and Until?"}
+    dates -- "too early" --> notyet["Not available until ..."]
+    dates -- "too late" --> closed["This quiz is closed"]
+    dates -- "yes" --> left{"Attempts left?"}
+    left -- "no" --> used["All attempts used<br/>link to the last attempt"]
+    left -- "yes" --> code{"Access code?"}
+    code -- "none" --> take["Take the quiz"]
+    code -- "yes" --> enter["Enter the code"] --> ok{"Right code?"}
+    ok -- "no" --> enter
+    ok -- "yes" --> take
+```

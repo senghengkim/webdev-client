@@ -3,7 +3,7 @@
 CS 5610 Web Development, Fall 2026, final project: a **Quizzes** section for Kambaz, the Canvas-style
 learning management system built during the course.
 
-**Team:** Hengkim Seng (CS 5610-02)
+**Built by:** Hengkim Seng (CS 5610-02), individual project
 
 | | |
 |---|---|
