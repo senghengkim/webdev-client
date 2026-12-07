@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kambaz Quizzes (Next.js client)
 
-## Getting Started
+CS 5610 Web Development, Fall 2026, final project: a **Quizzes** section for Kambaz, the Canvas-style
+learning management system built during the course.
 
-First, run the development server:
+**Team:** Hengkim Seng (CS 5610-02)
+
+| | |
+|---|---|
+| Live app | https://kambaz-next-js-ex2r-git-project-kimmy10.vercel.app |
+| Live API | https://webdev-server-project-4sut.onrender.com |
+| This repo (client) | https://github.com/senghengkim/webdev-client/tree/project |
+| Server repo | https://github.com/senghengkim/webdev-server/tree/project |
+| Design and user guide | [docs/DESIGN.md](docs/DESIGN.md) |
+
+> **The final project is on the `project` branch.** `main` and the assignment branches (`a2`–`a5`, `ch6`)
+> hold the course assignments.
+
+## What it does
+
+- **Faculty** create quizzes in their courses: Canvas-style settings (time limit, multiple attempts, access
+  code, shuffle, one question at a time, lock questions, show correct answers, due/available/until dates)
+  and multiple choice, true/false and fill-in-the-blank questions with rich text.
+- **Faculty** publish/unpublish, copy, sort and delete quizzes, and preview a quiz as a student would.
+- **Students** take published quizzes in the courses they're enrolled in. The server checks the rules,
+  grades the attempt and saves it. Students see their latest score and answers marked ✓ / ✗.
+
+See [docs/DESIGN.md](docs/DESIGN.md) for the architecture, data model, API, design decisions and a full
+user guide.
+
+## Tech stack
+
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Zustand, axios, TipTap (rich text).
+The API is a separate Node / Express / MongoDB server ([webdev-server](https://github.com/senghengkim/webdev-server/tree/project)).
+
+## Run it locally
+
+You need Node.js and the server running (see the server repo's README).
+
+```bash
+git clone -b project https://github.com/senghengkim/webdev-client.git
+cd webdev-client
+npm install
+```
+
+Create `.env.local` (git-ignored) with the server's address:
+
+```
+NEXT_PUBLIC_HTTP_SERVER=http://localhost:4000
+```
+
+Then:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The landing page links to Kambaz (Sign in / Sign up) and the Labs.
 
-You can start editing the page by modifying `app/page2.tsx`. The page auto-updates as you edit the file.
+## Where the code is
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Area | Folder |
+|---|---|
+| Landing page | `app/page.tsx` |
+| Kambaz (account, dashboard, courses) | `app/(kambaz)/` |
+| Quizzes | `app/(kambaz)/courses/[cid]/quizzes/` |
+| Rich text editor | `app/(kambaz)/components/RichTextEditor.tsx`, `app/(kambaz)/components/rich-text/` |
+| Zustand stores | `app/(kambaz)/store/` |
+| Labs (course exercises) | `app/labs/` |

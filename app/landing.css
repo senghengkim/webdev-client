@@ -1,0 +1,22 @@
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/utilities" layer(utilities);
+
+/* The landing page sits outside the Kambaz layout, so it sets its own font and box sizing. */
+#wd-landing {
+    font-family:
+            system-ui,
+            -apple-system,
+            "Segoe UI",
+            Roboto,
+            "Helvetica Neue",
+            "Noto Sans",
+            "Liberation Sans",
+            Arial,
+            sans-serif;
+    color: #212529;
+    line-height: 1.5;
+}
+#wd-landing,
+#wd-landing * {
+    box-sizing: border-box;
+}
