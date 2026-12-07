@@ -116,7 +116,25 @@ export default function AttemptRoutes(app: Express) {
         res.json(await dao.findLatestAttemptsForCourse(req.params.cid, req.session["currentUser"]._id));
     };
 
+    // POST /api/quizzes/:qid/access-code   body { accessCode }
+    // Lets the Take Quiz page check the code BEFORE the student starts answering (instead of only
+    // finding out at submit). The real code never leaves the server: the answer is just yes (200) or
+    // no (403). Submitting checks the code again anyway.
+    const checkAccessCode = async (
+        req: Request<{ qid: string }, any, { accessCode?: string }>,
+        res: Response
+    ) => {
+        const quiz = await loadQuizForUser(req, res, req.params.qid);
+        if (!quiz) return;
+        if (quiz.accessCode && req.body?.accessCode !== quiz.accessCode) {
+            res.status(403).json({ message: "Wrong access code." });
+            return;
+        }
+        res.json({ ok: true });
+    };
+
     app.post("/api/quizzes/:qid/attempts", studentsOnly, submitAttempt);
+    app.post("/api/quizzes/:qid/access-code", signedIn, checkAccessCode);
     app.get("/api/quizzes/:qid/attempts/latest", signedIn, findLatestAttempt);
     app.get("/api/courses/:cid/attempts/latest", signedIn, findLatestAttemptsForCourse);
 }
