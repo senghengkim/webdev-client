@@ -21,8 +21,7 @@ export default function QuizDetails() {
     const [attempts, setAttempts] = useState<AttemptResult>(); // students only
     const [error, setError] = useState("");
     const [now, setNow] = useState(() => Date.now()); // "is it open?" is worked out against this
-    const addQuiz = useQuizzesStore((state) => state.addQuiz);
-    const updateQuiz = useQuizzesStore((state) => state.updateQuiz);
+    const upsertQuiz = useQuizzesStore((state) => state.upsertQuiz);
 
     useEffect(() => {
         let ignore = false;
@@ -52,11 +51,8 @@ export default function QuizDetails() {
     // Keep the quizzes store up to date with what we loaded, so the breadcrumb can show this quiz's
     // title (and the list is current when we go back).
     useEffect(() => {
-        if (!quiz) return;
-        const existing = useQuizzesStore.getState().quizzes.find((q) => q._id === quiz._id);
-        if (!existing) addQuiz(quiz);
-        else if (existing.title !== quiz.title || existing.published !== quiz.published) updateQuiz({ ...existing, ...quiz });
-    }, [quiz, addQuiz, updateQuiz]);
+        if (quiz) upsertQuiz(quiz);
+    }, [quiz, upsertQuiz]);
 
     const back = (
         <Link href={`/courses/${cid}/quizzes`} className="mt-6 inline-block text-red-600">

@@ -31,7 +31,7 @@ export type Question = {
     caseInsensitive?: boolean; // FILL_IN_BLANK
 };
 
-// Dates arrive from the server as ISO strings (e.g. "2026-12-20T23:59:00.000Z") or are missing.
+// Dates arrive from the server as ISO strings (e.g. "2026-12-20T23:59:00.000Z") or are missing/null.
 export type Quiz = {
     _id: string;
     course: string;
@@ -48,9 +48,11 @@ export type Quiz = {
     oneQuestionAtATime: boolean;
     webcamRequired: boolean;
     lockQuestionsAfterAnswering: boolean;
-    dueDate?: string;
-    availableDate?: string;
-    untilDate?: string;
+    // null = cleared in the editor (sent as null so the server removes the date; a missing field
+    // would leave the old date in place).
+    dueDate?: string | null;
+    availableDate?: string | null;
+    untilDate?: string | null;
     published: boolean;
     accessCode?: string; // faculty only
     hasAccessCode?: boolean; // students and lists: "does this quiz ask for a code?"
@@ -101,6 +103,7 @@ type QuizzesStore = {
     addQuiz: (quiz: Quiz) => void;
     updateQuiz: (quiz: Quiz) => void;
     deleteQuiz: (quizId: string) => void;
+    upsertQuiz: (quiz: Quiz) => void;
 };
 
 export const useQuizzesStore = create<QuizzesStore>((set) => ({
@@ -114,6 +117,15 @@ export const useQuizzesStore = create<QuizzesStore>((set) => ({
         set((state) => ({
             quizzes: state.quizzes.map((current) => (current._id === quiz._id ? quiz : current)),
         })),
+    // "Update or insert": merge into the quiz with the same _id, or add it if the store doesn't have it
+    // (a page opened directly by its address). Used by Quiz Details and the editor so the breadcrumb
+    // can show the title.
+    upsertQuiz: (quiz) =>
+        set((state) =>
+            state.quizzes.some((current) => current._id === quiz._id)
+                ? { quizzes: state.quizzes.map((current) => (current._id === quiz._id ? { ...current, ...quiz } : current)) }
+                : { quizzes: [...state.quizzes, quiz] },
+        ),
     // Drop one quiz (after the server deleted it).
     deleteQuiz: (quizId) =>
         set((state) => ({ quizzes: state.quizzes.filter((quiz) => quiz._id !== quizId) })),
