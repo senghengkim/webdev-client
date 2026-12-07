@@ -2,7 +2,7 @@
 
 The HTTP API for Kambaz Quizzes, the CS 5610 Web Development (Fall 2026) final project.
 
-**Team:** Hengkim Seng (CS 5610-02)
+**Built by:** Hengkim Seng (CS 5610-02), individual project
 
 | | |
 |---|---|
