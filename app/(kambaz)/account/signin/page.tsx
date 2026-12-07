@@ -16,7 +16,10 @@ export default function Signin() {
     const { setCurrentUser } = useAccountContext();
     const router = useRouter();
 
-    const signin = async () => {
+    // Runs when the form is submitted: clicking "Sign in" OR pressing Enter in either box.
+    // preventDefault stops the browser's own form submit, which would reload the page.
+    const signin = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
         try {
             const user = await client.signin(credentials);
             if (!user) return;
@@ -32,7 +35,9 @@ export default function Signin() {
     };
 
     return (
-        <div id="wd-signin-screen" className="max-w-sm space-y-3">
+        // A <form> gives us "Enter submits" for free: pressing Enter in a text box of a form clicks its
+        // submit button. (It also lets password managers recognise the sign-in form.)
+        <form id="wd-signin-screen" className="max-w-sm space-y-3" onSubmit={signin}>
             <h3 className="text-2xl font-semibold">Sign in</h3>
             {error && (
                 <p id="wd-signin-error" className="rounded bg-red-100 px-3 py-2 text-red-800">
@@ -59,8 +64,7 @@ export default function Signin() {
                 }
             />
             <button
-                type="button"
-                onClick={signin}
+                type="submit"
                 id="wd-signin-btn"
                 className="block w-full rounded bg-blue-600 px-3 py-2 text-center text-white"
             >
@@ -69,6 +73,6 @@ export default function Signin() {
             <Link href="/account/signup" id="wd-signup-link" className="text-blue-600">
                 Sign up
             </Link>
-        </div>
+        </form>
     );
 }
