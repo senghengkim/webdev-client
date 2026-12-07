@@ -151,8 +151,8 @@ All routes need a signed-in user. Faculty means the `FACULTY` or `ADMIN` role.
 4. **Save** goes to the quiz details. **Save & Publish** also publishes the quiz and goes to the Quiz List.
    **Cancel** leaves without saving.
 5. On the **Quiz List**, 🚫 means unpublished (students can't see it); click it to publish (✅). The ⋮ menu
-   has Edit, Delete, Publish/Unpublish and Copy. **Sort by** above the list sorts by name, due date or
-   available date.
+   has Edit, Delete, Publish/Unpublish, Copy and **Sort by** name, due date or available date (or back to
+   date created); the current order has a ✓.
 6. On the quiz details page, **Preview** lets you take the quiz as a student would. After Submit you see the
    score and which questions were wrong. Nothing is saved. **Edit Quiz** goes back to the Questions tab.
 

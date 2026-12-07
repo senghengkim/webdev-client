@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FaBan, FaRocket } from "react-icons/fa";
 import GreenCheckmark from "../modules/GreenCheckmark";
-import QuizContextMenu from "./QuizContextMenu";
+import QuizContextMenu, { type SortBy } from "./QuizContextMenu";
 import type { Attempt, Quiz } from "../../../store/quizzesStore";
 import { formatQuizDate, getAvailability } from "./quizDates";
 
@@ -11,6 +11,8 @@ export type QuizActions = {
     onDelete: () => void;
     onTogglePublish: () => void;
     onCopy: () => void;
+    sortBy: SortBy; // the list's current order, ticked in the menu
+    onSort: (sortBy: SortBy) => void;
 };
 
 // One row of the Quiz List: rocket icon, title (links to Quiz Details), a details line, the

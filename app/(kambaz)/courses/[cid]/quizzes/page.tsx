@@ -4,13 +4,11 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { FaPlus, FaSearch } from "react-icons/fa";
 import QuizItem from "./QuizItem";
+import type { SortBy } from "./QuizContextMenu";
 import CopyQuizDialog from "./CopyQuizDialog";
 import { useQuizzesStore, type Attempt, type Quiz } from "../../../store/quizzesStore";
 import useRole from "../../../account/useRole";
 import * as client from "./client";
-
-// How the list can be sorted. "created" keeps the server's order (oldest quiz first).
-type SortBy = "created" | "title" | "dueDate" | "availableDate";
 
 // Returns a sorted COPY of the list (sort() changes the array it's called on, and the store's array
 // must not be changed directly). Quizzes without the date go to the bottom.
@@ -40,6 +38,7 @@ export default function Quizzes() {
     const updateQuiz = useQuizzesStore((state) => state.updateQuiz);
     const deleteQuiz = useQuizzesStore((state) => state.deleteQuiz);
     const [search, setSearch] = useState("");
+    // The list's order, chosen with Sort in any quiz's ⋮ menu (faculty).
     const [sortBy, setSortBy] = useState<SortBy>("created");
     // Which course the store's list belongs to, and why loading failed (if it did). The store is shared
     // by every course, so until the new course's list arrives we show "Loading" instead of the old one.
@@ -161,20 +160,6 @@ export default function Quizzes() {
                             onChange={(e) => setSearch(e.target.value)}
                         />
                     </div>
-                    <label className="flex items-center gap-1 text-sm text-neutral-600">
-                        Sort by
-                        <select
-                            id="wd-sort-quizzes"
-                            className="rounded border px-2 py-1.5 text-sm"
-                            value={sortBy}
-                            onChange={(e) => setSortBy(e.target.value as SortBy)}
-                        >
-                            <option value="created">Date created</option>
-                            <option value="title">Name</option>
-                            <option value="dueDate">Due date</option>
-                            <option value="availableDate">Available date</option>
-                        </select>
-                    </label>
                 </div>
                 {isFaculty && (
                     <button
@@ -235,6 +220,8 @@ export default function Quizzes() {
                                               setNotice("");
                                               setCopying(quiz);
                                           },
+                                          sortBy,
+                                          onSort: setSortBy,
                                       }
                                     : undefined
                             }
