@@ -1,5 +1,6 @@
 import type {
     AssignmentGroup,
+    QuestionType,
     Quiz,
     QuizType,
     ShowCorrectAnswers,
@@ -28,6 +29,12 @@ export const SHOW_CORRECT_ANSWERS_LABELS: Record<ShowCorrectAnswers, string> = {
     AFTER_LAST_ATTEMPT: "After the last attempt",
     AFTER_DUE_DATE: "After the due date",
     NEVER: "Never",
+};
+
+export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
+    MULTIPLE_CHOICE: "Multiple Choice",
+    TRUE_FALSE: "True/False",
+    FILL_IN_BLANK: "Fill in the Blank",
 };
 
 export const yesNo = (value: boolean) => (value ? "Yes" : "No");

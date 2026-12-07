@@ -9,12 +9,13 @@ import * as client from "../../client";
 import { dateProblems } from "../../quizDates";
 import { quizPoints } from "../../quizLabels";
 import DetailsEditor, { type SetField } from "./DetailsEditor";
+import QuestionsEditor from "./QuestionsEditor";
 
 type Tab = "details" | "questions";
 
 // Everything that would make the server refuse the draft, or make no sense, in words. Save is blocked
 // while this list isn't empty.
-function draftProblems(draft: Quiz): string[] {
+function draftProblems(draft: Quiz, openQuestions: number): string[] {
     const problems: string[] = [];
     if (!draft.title.trim()) problems.push("Give the quiz a title.");
     const wholeNumberAtLeast1 = (n: number) => Number.isInteger(n) && n >= 1;
@@ -22,6 +23,12 @@ function draftProblems(draft: Quiz): string[] {
         problems.push("The time limit must be a whole number of minutes, at least 1.");
     if (draft.multipleAttempts && !wholeNumberAtLeast1(draft.howManyAttempts))
         problems.push("How many attempts must be a whole number, at least 1.");
+    // A question still open in edit mode has changes that aren't in the draft yet; saving now would
+    // quietly lose them.
+    if (openQuestions > 0)
+        problems.push(
+            `${openQuestions} question${openQuestions === 1 ? " is" : "s are"} still open on the Questions tab: click Update Question or Cancel first.`,
+        );
     return [...problems, ...dateProblems(draft)];
 }
 
@@ -43,6 +50,8 @@ export default function QuizEditor() {
     const [loadError, setLoadError] = useState("");
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState("");
+    // Ids of the questions open in edit mode on the Questions tab (T35). Kept here because Save needs it.
+    const [editingIds, setEditingIds] = useState<string[]>([]);
 
     // Students can't edit: send them to the quiz's details page. (The server refuses their saves anyway.)
     useEffect(() => {
@@ -86,7 +95,7 @@ export default function QuizEditor() {
     }
     if (!draft) return <p className="text-neutral-500">Loading quiz…</p>;
 
-    const problems = draftProblems(draft);
+    const problems = draftProblems(draft, editingIds.length);
 
     // T34: Save -> Quiz Details. Save & Publish -> also publish, then the Quiz List.
     const save = async (publish: boolean) => {
@@ -134,15 +143,14 @@ export default function QuizEditor() {
                 </Link>
             </nav>
 
-            {tab === "details" ? (
+            {/* Both tabs edit the same draft. Both stay on the page and the other one is only hidden, so
+                switching tabs keeps everything, even a question that is open half-edited. */}
+            <div hidden={tab !== "details"}>
                 <DetailsEditor draft={draft} set={set} />
-            ) : (
-                // The Questions editor is built in T35-T41; both tabs will edit this same draft.
-                <div id="wd-quiz-questions-editor" className="text-neutral-600">
-                    <p>This quiz has {draft.questions?.length ?? 0} question(s).</p>
-                    <p className="text-sm">The Questions editor comes in T35.</p>
-                </div>
-            )}
+            </div>
+            <div hidden={tab !== "questions"}>
+                <QuestionsEditor draft={draft} set={set} editingIds={editingIds} setEditingIds={setEditingIds} />
+            </div>
 
             {(problems.length > 0 || saveError) && (
                 <ul id="wd-quiz-editor-problems" className="mt-5 list-disc pl-5 text-red-600">
