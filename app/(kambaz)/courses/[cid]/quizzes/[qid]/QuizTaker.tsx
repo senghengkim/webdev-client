@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FaCheck, FaCircle, FaRegCircle, FaTimes } from "react-icons/fa";
 import RichTextView from "../../../../components/RichTextView";
 import type { AnswerKey, Choice, GradedAnswer, Quiz, SubmittedAnswers } from "../../../../store/quizzesStore";
+import confirmAfterPaint from "../confirmAfterPaint";
 import { formatQuizDate } from "../quizDates";
 import QuestionView from "./QuestionView";
 
@@ -66,11 +67,20 @@ export default function QuizTaker({
     const gradedById = Object.fromEntries((results?.graded ?? []).map((graded) => [graded.question, graded]));
 
     // Submit Quiz. `timedOut` = the timer ran out, so no "are you sure?" question.
-    const submit = (timedOut = false) => {
-        if (!onSubmit || submitting) return;
-        if (!timedOut && unanswered > 0) {
+    // `confirmed` = the student already said "Submit anyway".
+    const submit = async (timedOut = false, confirmed = false) => {
+        if (!onSubmit || readOnly || submitting) return;
+        if (!timedOut && !confirmed && unanswered > 0) {
+            if (askingRef.current) return; // a double-click: the question is already on its way
+            askingRef.current = true;
             const words = unanswered === 1 ? "1 question is" : `${unanswered} questions are`;
-            if (!window.confirm(`${words} not answered. Submit anyway?`)) return;
+            // Asked after the click has painted, so the click itself stays fast (see confirmAfterPaint).
+            const ok = await confirmAfterPaint(`${words} not answered. Submit anyway?`);
+            askingRef.current = false;
+            // Run again through the ref, with the newest state: if the timer ran out and submitted
+            // while we were asking, `submitting` (or `readOnly` in Preview) now stops a second submit.
+            if (ok) submitRef.current(false, true);
+            return;
         }
         // Drop empty text boxes, so they're sent as "not answered".
         onSubmit(Object.fromEntries(Object.entries(answers).filter(([, answer]) => isAnswered(answer))), timedOut);
@@ -79,6 +89,7 @@ export default function QuizTaker({
     // The timer below calls the newest `submit` (with the newest answers) through this ref. A ref is a
     // box that keeps its value between renders without causing one; it's refreshed after every render.
     const submitRef = useRef(submit);
+    const askingRef = useRef(false); // true while the "Submit anyway?" question is open
     useEffect(() => {
         submitRef.current = submit;
     });
