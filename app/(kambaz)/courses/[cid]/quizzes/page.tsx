@@ -9,6 +9,7 @@ import CopyQuizDialog from "./CopyQuizDialog";
 import { useQuizzesStore, type Attempt, type Quiz } from "../../../store/quizzesStore";
 import useRole from "../../../account/useRole";
 import * as client from "./client";
+import confirmAfterPaint from "./confirmAfterPaint";
 
 // Returns a sorted COPY of the list (sort() changes the array it's called on, and the store's array
 // must not be changed directly). Quizzes without the date go to the bottom.
@@ -109,7 +110,8 @@ export default function Quizzes() {
     // ⋮ -> Delete: ask first, delete on the server (it also deletes every attempt), then drop the row.
     // We stay on the list.
     const onDeleteQuiz = async (quiz: Quiz) => {
-        if (!window.confirm(`Delete "${quiz.title}"? Students' attempts at it are deleted too.`)) return;
+        // Asked after the menu has closed on screen, so the click itself stays fast (see confirmAfterPaint).
+        if (!(await confirmAfterPaint(`Delete "${quiz.title}"? Students' attempts at it are deleted too.`))) return;
         setActionError("");
         try {
             await client.deleteQuiz(quiz._id);

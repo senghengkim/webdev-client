@@ -7,6 +7,7 @@ import type { SetField } from "./DetailsEditor";
 import QuestionEditor from "./questions/QuestionEditor";
 import QuestionPreview from "./questions/QuestionPreview";
 import { newQuestion } from "./questions/questionRules";
+import confirmAfterPaint from "../../confirmAfterPaint";
 
 // The Questions tab of the quiz editor (T35). It shows every question of the DRAFT, each either as a
 // preview (with Edit / Delete) or open in a QuestionEditor.
@@ -56,8 +57,8 @@ export default function QuestionsEditor({
         close(id);
     };
 
-    const deleteQuestion = (question: Question) => {
-        if (!window.confirm(`Delete "${question.title}"? (It's only gone for good once you Save the quiz.)`)) return;
+    const deleteQuestion = async (question: Question) => {
+        if (!(await confirmAfterPaint(`Delete "${question.title}"? (It's only gone for good once you Save the quiz.)`))) return;
         set("questions", questions.filter((other) => other._id !== question._id));
         close(question._id);
     };
