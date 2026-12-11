@@ -3,7 +3,9 @@ import type { Enrollment } from "../store/enrollmentsStore";
 
 // Send the session cookie so "current" resolves to the signed-in user on the server.
 const axiosWithCredentials = axios.create({ withCredentials: true });
-const HTTP_SERVER = process.env.NEXT_PUBLIC_HTTP_SERVER;
+// Kambaz calls its own site ("/api/..."), and next.config.ts forwards those requests to the Express
+// server. To the browser the session cookie is then first-party, so Safari and Chrome keep it.
+const HTTP_SERVER = "";
 const USERS_API = `${HTTP_SERVER}/api/users`;
 const ENROLLMENTS_API = `${HTTP_SERVER}/api/enrollments`;
 

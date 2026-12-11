@@ -38,8 +38,11 @@ Browser ──► Next.js client (Vercel)  ──axios, withCredentials──►
   has a Mongoose `schema.ts` and `model.ts`, a `dao.ts` with the database calls, and a `routes.ts` with the
   HTTP routes.
 - **Sessions:** `express-session` keeps the signed-in user on the server. The browser only holds a session
-  cookie (`SameSite=None; Secure` in production, because the client and API are on different domains).
-  CORS only accepts requests from the client URLs listed in `CLIENT_URL`.
+  cookie (`SameSite=None; Secure` in production). The Kambaz pages call their own site's `/api/...`, and a
+  rewrite in `next.config.ts` forwards those calls to the Express API. The browser therefore only talks to
+  the Vercel site, so the session cookie is first-party; when the browser called Render directly, Safari and
+  Chrome with third-party cookies blocked dropped the cookie, and users were signed out right after signing
+  up. CORS still only accepts the client URLs listed in `CLIENT_URL` (the Labs pages call Render directly).
 
 ### Where the code is
 

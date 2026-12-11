@@ -6,7 +6,9 @@ export type Person = Omit<User, "password">;
 
 // Faculty checks run against the session on the server, so send the cookie.
 const axiosWithCredentials = axios.create({ withCredentials: true });
-const HTTP_SERVER = process.env.NEXT_PUBLIC_HTTP_SERVER;
+// Kambaz calls its own site ("/api/..."), and next.config.ts forwards those requests to the Express
+// server. To the browser the session cookie is then first-party, so Safari and Chrome keep it.
+const HTTP_SERVER = "";
 const USERS_API = `${HTTP_SERVER}/api/users`;
 const COURSES_API = `${HTTP_SERVER}/api/courses`;
 
